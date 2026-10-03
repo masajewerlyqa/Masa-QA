@@ -1,4 +1,11 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { theme } from '../constants/theme';
+import { RoleSelectScreen } from '../screens/onboarding/RoleSelectScreen';
+import { WelcomeScreen } from '../screens/onboarding/WelcomeScreen';
+import { useAuthStore } from '../stores/authStore';
+import { useSettingsStore } from '../stores/settingsStore';
 
 import { AdminApplicationDetailScreen } from '../screens/admin/AdminApplicationDetailScreen';
 import { AdminDashboardScreen } from '../screens/admin/AdminDashboardScreen';
@@ -37,8 +44,27 @@ import type { RootStackParamList } from './types';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export function RootNavigator(): React.JSX.Element {
+  const hydrated = useSettingsStore((s) => s.hydrated);
+  const onboarded = useSettingsStore((s) => s.onboarded);
+  const user = useAuthStore((s) => s.user);
+
+  // The welcome flow is first-launch only; wait for the persisted flag so a
+  // returning user never sees it flash.
+  if (!hydrated && !useSettingsStore.persist.hasHydrated()) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={theme.colors.primary} size="large" />
+      </View>
+    );
+  }
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      initialRouteName={onboarded || user ? 'MainTabs' : 'Welcome'}
+      screenOptions={{ headerShown: false }}
+    >
+      <Stack.Screen component={WelcomeScreen} name="Welcome" options={{ animation: 'fade' }} />
+      <Stack.Screen component={RoleSelectScreen} name="RoleSelect" />
       <Stack.Screen component={MainTabs} name="MainTabs" />
       <Stack.Screen component={AuthScreen} name="Auth" />
       <Stack.Screen component={ProductDetailsScreen} name="Product" />
@@ -74,3 +100,12 @@ export function RootNavigator(): React.JSX.Element {
     </Stack.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  center: {
+    alignItems: 'center',
+    backgroundColor: theme.colors.background,
+    flex: 1,
+    justifyContent: 'center',
+  },
+});

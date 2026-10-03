@@ -1,4 +1,5 @@
 import type { InfoPageKey } from '../constants/infoPages';
+import { useSettingsStore } from '../stores/settingsStore';
 import { navigationRef } from './navigationRef';
 import type { AuthStackParams } from './types';
 
@@ -16,9 +17,30 @@ function navigateWhenReady(action: () => void): void {
   setTimeout(() => clearInterval(interval), 5000);
 }
 
+/**
+ * Ends the first-launch welcome flow: drops Welcome/RoleSelect from the stack
+ * so back never returns to them, and lands on the marketplace.
+ */
+export function enterApp(): void {
+  useSettingsStore.getState().setOnboarded(true);
+  navigateWhenReady(() => {
+    navigationRef.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+  });
+}
+
 export function goHome(): void {
+  if (!useSettingsStore.getState().onboarded) {
+    enterApp();
+    return;
+  }
   navigateWhenReady(() => {
     navigationRef.navigate('MainTabs', { screen: 'Home' });
+  });
+}
+
+export function goRoleSelect(): void {
+  navigateWhenReady(() => {
+    navigationRef.navigate('RoleSelect');
   });
 }
 

@@ -1,6 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { Heart, Home, Search, ShoppingBag, User } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,12 +9,14 @@ import { theme } from '../constants/theme';
 import { textStyle } from '../constants/typography';
 import { useSettings } from '../context/SettingsContext';
 import { useCartStore } from '../stores/cartStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { useWishlistStore } from '../stores/wishlistStore';
 import { CartScreen } from '../screens/CartScreen';
 import { CategoriesScreen } from '../screens/CategoriesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
+import { navigationRef } from './navigationRef';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -58,6 +61,20 @@ export function MainTabs(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const cartCount = useCartStore((s) => s.count);
   const wishlistCount = useWishlistStore((s) => s.count);
+
+  // Reaching the tabs by any route ends the first-launch flow. If they were
+  // pushed on top of it (e.g. the cart icon on the sign-up screen), drop the
+  // screens underneath so back never returns to Welcome.
+  useEffect(() => {
+    useSettingsStore.getState().setOnboarded(true);
+    if (!navigationRef.isReady()) return;
+    const state = navigationRef.getRootState();
+    const tabsIndex = state.routes.findIndex((r) => r.name === 'MainTabs');
+    if (tabsIndex > 0 && state.routes.some((r) => r.name === 'Welcome')) {
+      const routes = state.routes.slice(tabsIndex);
+      navigationRef.reset({ ...state, routes, index: routes.length - 1 });
+    }
+  }, []);
 
   const screenOptions = ({
     route,

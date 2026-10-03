@@ -10,6 +10,7 @@ import {
 import type { RegistrationIntent } from '../services/authService';
 import { resolveSellerOnboardingStep } from '../services/sellerApplicationService';
 import type { ProfileRole } from '../services/profileAuthService';
+import { useSettingsStore } from '../stores/settingsStore';
 
 function runWhenReady(action: () => void): void {
   if (navigationRef.isReady()) {
@@ -58,6 +59,14 @@ export async function navigateToBecomeSeller(): Promise<void> {
 /** Post-login routing based on profile role (native only — never opens website). */
 export function navigateAfterAuth(role: ProfileRole, signupIntent?: RegistrationIntent): void {
   runWhenReady(() => {
+    // First launch: auth was reached from the welcome flow, so replace that
+    // flow with the marketplace before routing by role.
+    const firstRun = !useSettingsStore.getState().onboarded;
+    if (firstRun) {
+      useSettingsStore.getState().setOnboarded(true);
+      navigationRef.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+    }
+
     if (role === 'seller' || role === 'admin') {
       navigationRef.navigate('SellerDashboard');
       return;
@@ -67,6 +76,8 @@ export function navigateAfterAuth(role: ProfileRole, signupIntent?: Registration
       void navigateToBecomeSeller();
       return;
     }
+
+    if (firstRun) return;
 
     if (navigationRef.canGoBack()) {
       navigationRef.goBack();

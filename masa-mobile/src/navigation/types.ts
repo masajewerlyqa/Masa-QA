@@ -16,6 +16,8 @@ export type AuthStackParams = {
 };
 
 export type RootStackParamList = {
+  Welcome: undefined;
+  RoleSelect: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   Auth: AuthStackParams | undefined;
   Product: { productId: string };

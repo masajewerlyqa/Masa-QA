@@ -11,6 +11,9 @@ type SettingsState = {
   currency: AppCurrency;
   searchQuery: string;
   hydrated: boolean;
+  /** True once the first-launch welcome flow has been completed or skipped. */
+  onboarded: boolean;
+  setOnboarded: (onboarded: boolean) => void;
   setLanguage: (language: AppLanguage) => void;
   setCurrency: (currency: AppCurrency) => void;
   setSearchQuery: (query: string) => void;
@@ -32,6 +35,8 @@ export const useSettingsStore = create<SettingsState>()(
       currency: 'USD',
       searchQuery: '',
       hydrated: false,
+      onboarded: false,
+      setOnboarded: (onboarded) => set({ onboarded }),
       setLanguage: (language) => {
         applyRtl(language);
         set({ language });
@@ -46,11 +51,16 @@ export const useSettingsStore = create<SettingsState>()(
       partialize: (state) => ({
         language: state.language,
         currency: state.currency,
+        onboarded: state.onboarded,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyRtl(state.language);
           state.setHydrated(true);
+        } else {
+          // Storage read failed: fall back to defaults instead of leaving the
+          // root navigator waiting on `hydrated` forever.
+          setTimeout(() => useSettingsStore.setState({ hydrated: true }), 0);
         }
       },
     },

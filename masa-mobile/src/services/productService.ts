@@ -125,6 +125,29 @@ export async function getDiscountedProducts(limit = 10): Promise<Product[]> {
   return (data as ProductRow[]).map(mapProduct);
 }
 
+/**
+ * Products ranked by units sold. Order rows are RLS-protected, so the ranking
+ * comes from the `best_seller_product_ids` RPC (migration 056), which returns
+ * ids only. Returns [] when the RPC is not deployed or nothing has sold yet.
+ */
+export async function getBestSellerProducts(limit = 10): Promise<Product[]> {
+  const { data: ranked, error: rankError } = await supabase.rpc('best_seller_product_ids', {
+    limit_count: limit,
+  });
+  if (rankError || !Array.isArray(ranked) || ranked.length === 0) return [];
+
+  const ids = (ranked as Array<{ product_id: string }>).map((row) => row.product_id);
+  const { data, error } = await supabase
+    .from('products')
+    .select(PRODUCT_SELECT)
+    .in('id', ids)
+    .eq('stores.status', 'approved');
+
+  if (error || !data) return [];
+  const byId = new Map((data as ProductRow[]).map((row) => [row.id, mapProduct(row)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
 export async function getStoreBrands(limit = 12): Promise<string[]> {
   const { data, error } = await supabase
     .from('products')
@@ -142,7 +165,10 @@ export async function getStoreBrands(limit = 12): Promise<string[]> {
   return Array.from(names).slice(0, limit);
 }
 
-export async function getDiscoverProducts(limit = 24): Promise<Product[]> {
+/** Like `getDiscoverProducts`, but reports failure so a screen can tell "error" from "empty". */
+export async function getDiscoverProductsResult(
+  limit = 24,
+): Promise<{ products: Product[]; failed: boolean }> {
   const { data, error } = await supabase
     .from('products')
     .select(PRODUCT_SELECT)
@@ -150,8 +176,12 @@ export async function getDiscoverProducts(limit = 24): Promise<Product[]> {
     .order('created_at', { ascending: false })
     .limit(limit);
 
-  if (error || !data) return [];
-  return (data as ProductRow[]).map(mapProduct);
+  if (error || !data) return { products: [], failed: true };
+  return { products: (data as ProductRow[]).map(mapProduct), failed: false };
+}
+
+export async function getDiscoverProducts(limit = 24): Promise<Product[]> {
+  return (await getDiscoverProductsResult(limit)).products;
 }
 
 export async function getProductCategories(): Promise<Category[]> {
