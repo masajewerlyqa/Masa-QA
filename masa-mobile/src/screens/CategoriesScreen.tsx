@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 
 import { CategoryChip } from '../components/CategoryChip';
-import { MobileFooter } from '../components/MobileFooter';
 import { SiteShell } from '../components/layout/SiteShell';
 import { MOBILE_CONTENT_PADDING_X } from '../constants/layout';
 import { ProductCard } from '../components/ProductCard';
@@ -237,7 +236,6 @@ export function CategoriesScreen(): React.JSX.Element {
           </Pressable>
         </View>
       ) : null}
-      <MobileFooter />
     </>
   );
 
@@ -379,7 +377,7 @@ export function CategoriesScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   content: {
-    paddingBottom: 0,
+    paddingBottom: 96,
     paddingHorizontal: MOBILE_CONTENT_PADDING_X,
   },
   headerBlock: {

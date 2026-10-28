@@ -7,7 +7,6 @@ import { Mail, MapPin, Phone, Star } from 'lucide-react-native';
 import { MasaBadge } from '../components/MasaBadge';
 import { MasaButton } from '../components/MasaButton';
 import { MasaCard } from '../components/MasaCard';
-import { MobileFooter } from '../components/MobileFooter';
 import { ProductCard } from '../components/ProductCard';
 import { ScreenBackButton } from '../components/ScreenBackButton';
 import { StoreLocationMap } from '../components/store/StoreLocationMap';
@@ -247,7 +246,6 @@ export function StoreProfileScreen(): React.JSX.Element {
           )}
         </View>
 
-        <MobileFooter />
       </ScrollView>
     </SiteShell>
   );

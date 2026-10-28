@@ -4,7 +4,6 @@ import { Trash2 } from 'lucide-react-native';
 
 import { MasaButton } from '../components/MasaButton';
 import { MasaCard } from '../components/MasaCard';
-import { MobileFooter } from '../components/MobileFooter';
 import { SiteShell } from '../components/layout/SiteShell';
 import { MOBILE_CONTENT_PADDING_X } from '../constants/layout';
 import { fontFamily, theme } from '../constants/theme';
@@ -148,7 +147,6 @@ export function CartScreen(): React.JSX.Element {
             <MasaButton label={t('cart.proceedToCheckout')} onPress={() => goCheckout()} />
           </MasaCard>
         ) : null}
-        <MobileFooter />
       </>
     ),
     [user, items.length, subtotal, currency, language, luxury, t, isArabic],
@@ -177,7 +175,7 @@ function ItemSeparator(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   content: {
-    paddingBottom: 0,
+    paddingBottom: 96,
     paddingHorizontal: MOBILE_CONTENT_PADDING_X,
     paddingTop: 32,
   },

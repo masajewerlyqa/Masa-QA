@@ -16,7 +16,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Award, Shield, TrendingUp } from 'lucide-react-native';
 
 import { MasaButton } from '../components/MasaButton';
-import { MobileFooter } from '../components/MobileFooter';
 import { ProductCard } from '../components/ProductCard';
 import { SiteShell } from '../components/layout/SiteShell';
 import { MOBILE_CONTENT_PADDING_X } from '../constants/layout';
@@ -505,7 +504,6 @@ export function ProductDetailsScreen(): React.JSX.Element {
           </View>
         ) : null}
 
-        <MobileFooter />
       </ScrollView>
     </SiteShell>
   );
@@ -525,7 +523,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.body,
   },
   content: {
-    paddingBottom: 0,
+    paddingBottom: 48,
     paddingHorizontal: MOBILE_CONTENT_PADDING_X,
     paddingTop: theme.spacing.lg,
   },

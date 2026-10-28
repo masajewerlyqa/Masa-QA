@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { Bell, CheckCheck } from 'lucide-react-native';
 
-import { MobileFooter } from '../components/MobileFooter';
 import { MobileTopBar } from '../components/MobileTopBar';
 import { MasaCard } from '../components/MasaCard';
 import { PageContainer } from '../components/PageContainer';
@@ -279,7 +278,6 @@ export function NotificationsScreen(): React.JSX.Element {
           </>
         )}
 
-        <MobileFooter />
       </ScrollView>
     </PageContainer>
   );
@@ -293,6 +291,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.masaLight,
   },
   content: {
+    paddingBottom: 48,
     paddingTop: theme.spacing.xs,
   },
   dotSpacer: { width: 8 },

@@ -2,7 +2,6 @@ import { useCallback, useEffect } from 'react';
 import { Dimensions, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { MasaButton } from '../components/MasaButton';
-import { MobileFooter } from '../components/MobileFooter';
 import { ProductCard } from '../components/ProductCard';
 import { SiteShell } from '../components/layout/SiteShell';
 import { ProductSkeletonGrid } from '../components/ui/ProductSkeleton';
@@ -71,7 +70,7 @@ export function WishlistScreen(): React.JSX.Element {
             </View>
           ) : null
         }
-        ListFooterComponent={<MobileFooter />}
+        ListFooterComponent={<View style={styles.listEnd} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={[styles.title, { fontFamily: luxury }]}>
@@ -99,6 +98,7 @@ export function WishlistScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  listEnd: { height: 96 },
   content: {
     paddingBottom: 0,
     paddingHorizontal: MOBILE_CONTENT_PADDING_X,
