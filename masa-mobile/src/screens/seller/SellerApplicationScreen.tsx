@@ -155,6 +155,11 @@ export function SellerApplicationScreen(): React.JSX.Element {
         ? 'طلبك قيد المراجعة. أرسلنا لك الخطوات التالية عبر البريد الإلكتروني.'
         : "Your application is under review. We've emailed you the next steps."
       : statusCopy.detail;
+    const statusLabel = hidePaymentStep
+      ? isArabic
+        ? 'قيد المراجعة'
+        : 'Under review'
+      : statusCopy.label;
     return (
       <SiteShell>
         <View style={styles.centered}>
@@ -164,7 +169,7 @@ export function SellerApplicationScreen(): React.JSX.Element {
             </Text>
             <Text style={textStyle(isArabic, 'bodySm')}>
               {isArabic ? 'الحالة:' : 'Status:'}{' '}
-              <Text style={{ fontWeight: '600' }}>{statusCopy.label}</Text>
+              <Text style={{ fontWeight: '600' }}>{statusLabel}</Text>
             </Text>
             <Text style={textStyle(isArabic, 'body')}>{statusDetail}</Text>
             {statusCopy.needsAction && !hidePaymentStep ? (
