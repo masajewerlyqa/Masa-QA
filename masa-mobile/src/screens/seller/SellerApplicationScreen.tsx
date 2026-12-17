@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -144,6 +145,16 @@ export function SellerApplicationScreen(): React.JSX.Element {
 
   if (existingStatus) {
     const statusCopy = sellerApplicationStatusCopy(existingStatus, isArabic);
+    // App Store guideline 3.1.1: on iOS the app must not point sellers to an
+    // outside payment for their plan. Show a neutral line instead of the
+    // bank-transfer instructions and the "Complete payment" link; sellers get
+    // the next steps by email. Android keeps the full flow.
+    const hidePaymentStep = Platform.OS === 'ios' && statusCopy.needsAction;
+    const statusDetail = hidePaymentStep
+      ? isArabic
+        ? 'طلبك قيد المراجعة. أرسلنا لك الخطوات التالية عبر البريد الإلكتروني.'
+        : "Your application is under review. We've emailed you the next steps."
+      : statusCopy.detail;
     return (
       <SiteShell>
         <View style={styles.centered}>
@@ -155,8 +166,8 @@ export function SellerApplicationScreen(): React.JSX.Element {
               {isArabic ? 'الحالة:' : 'Status:'}{' '}
               <Text style={{ fontWeight: '600' }}>{statusCopy.label}</Text>
             </Text>
-            <Text style={textStyle(isArabic, 'body')}>{statusCopy.detail}</Text>
-            {statusCopy.needsAction ? (
+            <Text style={textStyle(isArabic, 'body')}>{statusDetail}</Text>
+            {statusCopy.needsAction && !hidePaymentStep ? (
               // Proof upload lives on the site; sending them there beats leaving
               // them on a dead end with no way to finish paying.
               <MasaButton

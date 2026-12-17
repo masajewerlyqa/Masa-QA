@@ -24,7 +24,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "MASA uses the camera only if you choose to take a new photo to upload, such as a product image or your store logo.",
         "NSPhotoLibraryUsageDescription": "MASA needs access to your photo library so you can choose photos to upload, such as product images, your store logo and seller application documents.",
-        "NSLocationWhenInUseUsageDescription": "MASA uses your location only while you are placing an order, to pin your delivery address on the checkout map. Your location is not tracked in the background.",
+        "NSLocationWhenInUseUsageDescription": "MASA uses your location only while the app is open and you are placing an order, to pin your delivery address on the checkout map. Your location is never tracked in the background.",
         "CFBundleAllowMixedLocalizations": true
       },
       "config": {
@@ -68,8 +68,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "MASA uses your location only while you are placing an order, to pin your delivery address on the checkout map. Your location is not tracked in the background.",
-          "locationAlwaysAndWhenInUsePermission": false,
+          "locationWhenInUsePermission": "MASA uses your location only while the app is open and you are placing an order, to pin your delivery address on the checkout map. Your location is never tracked in the background.",
+          "locationAlwaysAndWhenInUsePermission": "MASA uses your location only while the app is open and you are placing an order, to pin your delivery address on the checkout map. Your location is never tracked in the background.",
           "locationAlwaysPermission": false
         }
       ],

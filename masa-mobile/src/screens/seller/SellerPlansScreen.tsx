@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useState, useTransition } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 
 import { MasaButton } from '../../components/MasaButton';
@@ -77,12 +77,15 @@ function PlanCard({
             {limits.maxProducts === null ? '∞' : limits.maxProducts}
           </Text>
         </View>
-        <View style={styles.limitRow}>
-          <Text style={textStyle(isArabic, 'caption')}>{feeLabel}</Text>
-          <Text style={textStyle(isArabic, 'bodySm')}>
-            {limits.registrationFeeQar.toLocaleString()} QAR
-          </Text>
-        </View>
+        {/* App Store guideline 3.1.1: no plan price on iOS; Android unchanged. */}
+        {Platform.OS !== 'ios' ? (
+          <View style={styles.limitRow}>
+            <Text style={textStyle(isArabic, 'caption')}>{feeLabel}</Text>
+            <Text style={textStyle(isArabic, 'bodySm')}>
+              {limits.registrationFeeQar.toLocaleString()} QAR
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.limitRow}>
           <Text style={textStyle(isArabic, 'caption')}>{commissionLabel}</Text>
           <Text style={textStyle(isArabic, 'bodySm')}>{limits.commissionPercent}%</Text>
