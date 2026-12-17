@@ -32,11 +32,7 @@
   },
   "submit": {
     "production": {
-      "ios": {
-        "appleId": "developer@masajewelry.com",
-        "ascAppId": "FILL_IN_APP_STORE_CONNECT_APP_ID",
-        "appleTeamId": "FILL_IN_TEAM_ID"
-      },
+      "ios": {},
       "android": {
         "serviceAccountKeyPath": "./play-store-service-account.json",
         "track": "internal"
