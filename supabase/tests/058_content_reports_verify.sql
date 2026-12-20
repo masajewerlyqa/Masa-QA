@@ -15,7 +15,6 @@ DECLARE
   v_other uuid;
   v_review uuid;
   v_rows int;
-  v_admin_notifications int;
 BEGIN
   SELECT id INTO v_customer FROM public.profiles WHERE role = 'customer' LIMIT 1;
   IF v_customer IS NULL THEN
@@ -26,8 +25,6 @@ BEGIN
   IF v_other IS NULL OR v_review IS NULL THEN
     RAISE EXCEPTION 'Setup: need a second profile and one review';
   END IF;
-
-  SELECT count(*) INTO v_admin_notifications FROM public.notifications WHERE type = 'content_report';
 
   PERFORM set_config(
     'request.jwt.claims',
@@ -85,13 +82,6 @@ BEGIN
   END IF;
 
   RESET ROLE;
-
-  -- 8. Admins were notified of the report (only if any admin exists)
-  IF EXISTS (SELECT 1 FROM public.profiles WHERE role = 'admin') THEN
-    IF (SELECT count(*) FROM public.notifications WHERE type = 'content_report') <= v_admin_notifications THEN
-      RAISE EXCEPTION 'Check 8 failed: no admin notification for a new report';
-    END IF;
-  END IF;
 
 END;
 $$;

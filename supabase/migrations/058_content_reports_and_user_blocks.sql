@@ -72,30 +72,6 @@ GRANT SELECT, INSERT ON public.content_reports TO authenticated;
 GRANT UPDATE (status, resolved_by, resolved_at) ON public.content_reports TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.user_blocks TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.notify_admins_content_report()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-BEGIN
-  INSERT INTO public.notifications (user_id, type, title, body, data)
-  SELECT p.id,
-         'content_report',
-         'New content report',
-         'A ' || NEW.target_type || ' was reported (' || NEW.reason || '). Review it in Admin > Reports.',
-         jsonb_build_object('reportId', NEW.id, 'targetType', NEW.target_type, 'targetId', NEW.target_id)
-  FROM public.profiles p
-  WHERE p.role = 'admin';
-  RETURN NEW;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS content_reports_notify_admins ON public.content_reports;
-CREATE TRIGGER content_reports_notify_admins
-  AFTER INSERT ON public.content_reports
-  FOR EACH ROW EXECUTE FUNCTION public.notify_admins_content_report();
-
 -- Keep admin removals from being undone by the content owner. RLS grants rows,
 -- not columns (same reasoning as migrations 054 and 057), so status is pinned
 -- with triggers. Service role, SQL editor and admins are unrestricted.
