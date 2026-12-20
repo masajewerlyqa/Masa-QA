@@ -353,6 +353,7 @@ export const termsPage: { en: LegalPageCopy; ar: LegalPageCopy } = {
         title: 'Prohibited conduct',
         paragraphs: [
           'You may not use MASA for fraud, counterfeit goods, or illegal activity. You may not misuse the platform, harass others, or circumvent our systems. We may suspend or terminate accounts that violate these terms.',
+          'There is zero tolerance for objectionable or abusive content. Reviews, listings and store pages must not contain harassment, hate, sexual or violent content, spam, or false claims. Any user can report content or block another user in the app. We review reports within 24 hours, remove content that breaks these rules, and suspend the accounts that posted it.',
         ],
       },
       {
@@ -413,6 +414,7 @@ export const termsPage: { en: LegalPageCopy; ar: LegalPageCopy } = {
         title: 'السلوك المحظور',
         paragraphs: [
           'يُحظر استخدام المنصة للاحتيال أو السلع المقلدة أو أي نشاط غير قانوني. يُحظر إساءة استخدام المنصة أو مضايقة الآخرين أو محاولة التحايل على الأنظمة. قد نعلق الحسابات أو ننهيها عند المخالفة.',
+          'لا نتسامح مطلقًا مع المحتوى المسيء أو غير اللائق. يجب ألا تتضمن المراجعات أو المنتجات أو صفحات المتاجر أي مضايقة أو كراهية أو محتوى جنسي أو عنيف أو رسائل مزعجة أو ادعاءات كاذبة. يمكن لأي مستخدم الإبلاغ عن المحتوى أو حظر مستخدم آخر داخل التطبيق. نراجع البلاغات خلال 24 ساعة ونزيل المحتوى المخالف ونعلّق حسابات من نشره.',
         ],
       },
       {

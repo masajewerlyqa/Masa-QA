@@ -116,7 +116,9 @@ export function SellerPlansScreen(): React.JSX.Element {
     : t('sellerOnboarding.choosePlanTitle');
   const subtitle = isRegistrationFlow
     ? t('auth.register.sellerPickPlanSubtitle')
-    : t('sellerOnboarding.choosePlanSubtitle');
+    : Platform.OS === 'ios'
+      ? t('sellerOnboarding.choosePlanSubtitleIos')
+      : t('sellerOnboarding.choosePlanSubtitle');
 
   const basicList = tList('sellerOnboarding.basicFeatures');
   const premiumList = tList('sellerOnboarding.premiumFeatures');

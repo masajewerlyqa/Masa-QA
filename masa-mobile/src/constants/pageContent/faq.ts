@@ -5,7 +5,7 @@ export function getFaqItems(brand: string, isArabic: boolean): FaqItem[] {
     return [
       {
         question: `كيف أشتري المجوهرات عبر ${brand}؟`,
-        answer: `تصفّح المتجر، أضف المنتجات إلى السلة، ثم أكمل الدفع بأمان. يمكنك الدفع بالبطاقة أو التحويل البنكي أو الدفع عند الاستلام حسب المتاح. جميع البائعين موثّقون من ${brand}.`,
+        answer: `تصفّح المتجر، أضف المنتجات إلى السلة، ثم أكمل الدفع بأمان. تدفع نقدًا أو بالبطاقة عند استلام طلبك. جميع البائعين موثّقون من ${brand}.`,
       },
       {
         question: 'كيف يمكنني أن أصبح بائعاً؟',
@@ -42,7 +42,7 @@ export function getFaqItems(brand: string, isArabic: boolean): FaqItem[] {
   return [
     {
       question: `How do I buy jewelry on ${brand}?`,
-      answer: `Browse the marketplace, add items to your cart, and checkout securely. You can pay by card, bank transfer, or cash on delivery where available. All sellers are verified by ${brand}.`,
+      answer: `Browse the marketplace, add items to your cart, and checkout securely. You pay in cash or by card when your order is delivered. All sellers are verified by ${brand}.`,
     },
     {
       question: 'How can I become a seller?',
