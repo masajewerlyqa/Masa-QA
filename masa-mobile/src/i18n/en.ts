@@ -417,12 +417,17 @@ export const en = {
     pinLocationHint: "Pin your exact location on the map for accurate delivery",
     locationSelected: "Location selected",
     paymentMethod: "Payment Method",
+    paymentHint:
+      "Payment-ready placeholder - no real charges. For demo only; integrate a payment provider to enable live payments.",
+    cardDetailsPlaceholder: "Card details (placeholder - not processed)",
     cardholderName: "Cardholder name",
     cardholderNamePlaceholder: "John Doe",
     cardNumber: "Card number",
     expiryDate: "Expiry date",
     payOnDeliveryHint: "Pay with cash when your order is delivered. The courier will collect the amount due.",
     bankTransferHint: "Bank transfer details will be provided after you place the order.",
+    applePayHint:
+      "You will confirm payment with Apple Pay on your device after placing the order. Demo only — no real charge until a payment provider is connected.",
     promoCode: "Promo code",
     promoExample: "e.g. SAVE10",
     remove: "Remove",
