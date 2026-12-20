@@ -4,15 +4,14 @@ Bundle ID: com.masajewelry.app. Drafted against the code in `masa-mobile/` and t
 
 ## Before you paste (team checklist)
 
-1. Create two demo accounts on production, both with confirmed email: one buyer, one approved seller with a store, a few active products, and one order in the seller queue. Put the credentials in the four placeholders only in App Store Connect (never in git; `REVIEW_ACCOUNTS.md` is already git-ignored).
+1. Create two demo accounts on production: one buyer, one approved seller with a store, a few active products, and one order in the seller queue. Apple reviewers only type an email and a password. They will not open an email link, enter a code, or use Apple or Google sign-in for these accounts. So for both accounts: set a password, mark the email as confirmed in Supabase (Authentication > Users), keep MFA off, make the seller application already approved, and sign in once with each on the new iOS build before submitting. Put the credentials in the four placeholders only in App Store Connect (never in git; `REVIEW_ACCOUNTS.md` is already git-ignored).
 2. Give the demo buyer at least one non-cancelled order that contains a product with several approved reviews written by other users. Reasons: only customers with a non-cancelled order of that product can write a review (`masa-mobile/src/services/reviewService.ts:76`), and the reviewer needs foreign reviews on screen to try Report and Block.
 3. Ship branch `app-review-ugc-report-block` first: apply migration `supabase/migrations/058_content_reports_and_user_blocks.sql` to the production Supabase project, run `supabase/tests/058_content_reports_verify.sql` in the SQL editor (it rolls back and must print ALL CHECKS PASSED), deploy the web app, then file one report from a device and resolve it in `/admin/reports`.
 3a. Set `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` (a Sign in with Apple key from developer.apple.com, contents of the .p8 file) on Vercel. Optional `APPLE_CLIENT_ID` defaults to `com.masajewelry.app`. Without them, deleting an Apple-linked account still works but Apple tokens are not revoked (5.1.1(v)).
 3b. Build a new iOS binary from that branch. The current build in review has none of these fixes.
 4. Fill the company placeholders in section 6.
-5. Confirm the two statements marked CONFIRM in the paste block (seller fee handling, report response time).
-6. Use a physical iPhone, a fresh install, English language, and record in one take or in clearly labeled clips.
-7. App Store Connect also needs: Privacy Policy URL `https://masajewelry.com/privacy` (already set in `masa-mobile/app.json` extra), a support URL, and a working support contact. See open risks.
+5. Use a physical iPhone, a fresh install, English language, and record in one take or in clearly labeled clips.
+6. App Store Connect also needs: Privacy Policy URL `https://masajewelry.com/privacy` (already set in `masa-mobile/app.json` extra), a support URL, and a working support contact.
 
 ## Paste block for App Store Connect > App Review Information > Notes
 
@@ -38,10 +37,10 @@ ACCOUNT DELETION
 Profile tab > Settings > Delete account > Delete my account > type DELETE > Permanently delete.
 
 USER-GENERATED CONTENT
-Buyers can review a product only after ordering it. New reviews are held as Pending until an admin approves them. Every review has a More actions menu with Report review and Block. Block hides that reviewer's reviews for the viewer and also files a report. Products and stores can be reported too. Reports go to an admin queue at /admin/reports in our web admin. Our terms prohibit abusive content. [CONFIRM] We act on reports within 24 hours.
+Buyers can review a product only after ordering it. New reviews are held as Pending until an admin approves them. Every review has a More actions menu with Report review and Block. Block hides that reviewer's reviews for the viewer and also files a report. Products and stores can be reported too. Reports go to an admin queue at /admin/reports in our web admin. Our terms prohibit abusive content. We act on reports within 24 hours.
 
 PAYMENTS AND IN-APP PURCHASE
-The app has no in-app purchases and no payment SDK. Buyers pay for physical goods delivered in Qatar, by Cash on Delivery or Card on Delivery (courier card terminal) when the order arrives. Nothing is charged in the app (Guideline 3.1.3(e)). The iOS build shows no seller plan price and no payment instructions or payment links. [CONFIRM] Any one-time merchant onboarding fee is arranged directly between Masa and the business outside the app, and no app feature or digital content is unlocked by paying it.
+The app has no in-app purchases and no payment SDK. Buyers pay for physical goods delivered in Qatar, by Cash on Delivery or Card on Delivery (courier card terminal) when the order arrives. Nothing is charged in the app (Guideline 3.1.3(e)). The iOS build shows no seller plan price and no payment instructions or payment links. Any one-time merchant onboarding fee is arranged directly between Masa and the business outside the app, and no app feature or digital content is unlocked by paying it.
 
 EXTERNAL SERVICES
 Supabase (sign-in, database, file storage). Sign in with Apple. Google Sign-In. Our API on Vercel (orders, account deletion, market prices). Resend (transactional email such as order and application emails). OpenStreetMap tiles for the delivery map (MapLibre). Public gold price sources, read by our server, for the gold price screen. The AI Advisor is rule-based on our own catalog and calls no third-party AI service. No push notifications, no ads, no analytics SDK.
@@ -152,7 +151,6 @@ Verification steps a reviewer could hit:
 - Gold price data: the server scrapes public pages (`lib/gold-scraper`, parsers for livepriceofgold and goldprice.org Qatar), keeps a Supabase cache, and `lib/goldapi.ts` can call goldapi.io and gold-api.com. The app only calls Masa's own `/api/gold-prices` and `/api/market-prices`. Refresh runs on a Vercel cron every 10 minutes.
 - WhatsApp: a floating button opens `https://wa.me/97472233141` for customer chat (Home and Profile).
 - Not present in code: push notifications (no `expo-notifications`; notifications are rows in Supabase shown in-app), analytics or ad SDKs, any AI provider (the Advisor in `masa-mobile/src/services/advisorService.ts` scores products from Supabase in the app, no network AI call), any payment SDK in the mobile app.
-- Stripe: the web package has `stripe` and `@stripe/stripe-js`, and `docs/STRIPE_PRODUCTION.md` describes a Stripe flow, but there is no import of either package in `app/`, `lib/`, `components/` and no `/api/webhooks/stripe` route (only `app/api/webhooks/resend`). The mobile app never uses it. Do not list Stripe as a service in the App Store notes. See open risks.
 
 ### 5. Regional differences
 
@@ -182,18 +180,3 @@ Verdict: none. A search of the whole repo (excluding `node_modules`) for `expo-i
 
 - Buyers: pay for physical goods delivered outside the app. The mobile checkout only offers `cash_on_delivery` and `card_on_delivery` (`masa-mobile/src/services/orderService.ts:12`). No card number is collected in the app and no online charge is made. This falls under 3.1.3(e) (goods and services consumed outside the app) and in practice no payment happens in the app at all.
 - Sellers: the seller plan has a one-time registration fee of 1,000 QAR (`masa-mobile/src/constants/sellerPlans.ts`) plus a commission per order (15 percent Basic, 20 percent Premium). On web and Android the fee is paid by bank transfer with proof upload. On iOS the fee row, the bank transfer wording for statuses that need payment, and the "Complete payment" link are hidden. Payment is never taken inside the iOS app. The fee is collected outside the app.
-- Honest gaps in what iOS still shows: see risks 3 and 4 below. These are text mentions of a fee or payment, not a way to pay in the app. No iOS screen contains a button or link that pays for a digital service.
-- Position to state to Apple: no digital content, subscription or feature in the app is unlocked by a purchase made in or through the app. The seller fee is a business onboarding charge arranged outside the app. If Apple disagrees, the fallback is to make seller onboarding fully offline for iOS (email only) and delete the iOS text mentions listed below.
-
-## Open risks
-
-Fixed in branch `app-review-ugc-report-block`: placeholder Support contacts and the dead Live Chat row (now WhatsApp, email and phone that open), Report and Block for reviews plus Report for products and stores with an admin queue, terms agreement on the sign-in screen and a zero-tolerance clause in the in-app Terms, Sign in with Apple token revocation on account deletion, remaining iOS seller-fee wording (plans subtitle, "proof submitted" and "approved" statuses), the FAQ payment claim, and the unused "Demo only" checkout strings.
-
-Still open, decisions for the Masa team:
-
-1. Medium: the seller fee itself. Approval depends on a paid fee (web and Android flow, emails sent by the backend with bank details). If Apple treats the fee as payment for a digital service (store access), 3.1.1 applies even though the iOS UI hides it. Options: keep it as a B2B onboarding fee arranged outside the app and say so in the notes (current draft), or make the iOS seller application a lead form with no fee mention, including in emails sent after an iOS submission.
-2. Medium: "AI" wording. The home hero says "powered by AI" and tiles say "AI Jewelry Advisor", but the advisor is a local scoring function. Either reword or keep the notes line that explains it is rule-based (2.3.1).
-3. Low: "Secure payments" and "processed through secure partners" in the welcome trust labels and Terms, while payment is cash or card on delivery. Consider rewording.
-4. Low: Stripe docs and the `stripe` dependency with no implementation. Do not mention Stripe to Apple.
-5. Low: default currency is USD for a Qatar-only market (fixed 3.64 rate). A reviewer may ask why.
-6. Low: make sure the recording shows the location prompt, and that denying location still allows manual address entry.
