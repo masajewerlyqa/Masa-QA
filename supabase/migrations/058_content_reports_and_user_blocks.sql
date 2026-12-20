@@ -95,3 +95,81 @@ DROP TRIGGER IF EXISTS content_reports_notify_admins ON public.content_reports;
 CREATE TRIGGER content_reports_notify_admins
   AFTER INSERT ON public.content_reports
   FOR EACH ROW EXECUTE FUNCTION public.notify_admins_content_report();
+
+-- Keep admin removals from being undone by the content owner. RLS grants rows,
+-- not columns (same reasoning as migrations 054 and 057), so status is pinned
+-- with triggers. Service role, SQL editor and admins are unrestricted.
+
+CREATE OR REPLACE FUNCTION public.guard_review_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NULL AND COALESCE(auth.role(), '') <> 'anon' THEN
+    RETURN NEW;
+  END IF;
+  IF public.current_user_role() = 'admin' THEN
+    RETURN NEW;
+  END IF;
+  -- Authors may only send an edited review back to moderation.
+  IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status <> 'pending' THEN
+    NEW.status := OLD.status;
+  END IF;
+  -- A rejected review stays rejected even if its author edits it.
+  IF OLD.status = 'rejected' THEN
+    NEW.status := 'rejected';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS reviews_guard_status ON public.reviews;
+CREATE TRIGGER reviews_guard_status
+  BEFORE UPDATE ON public.reviews
+  FOR EACH ROW EXECUTE FUNCTION public.guard_review_status();
+
+CREATE OR REPLACE FUNCTION public.guard_review_insert_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NULL AND COALESCE(auth.role(), '') <> 'anon' THEN
+    RETURN NEW;
+  END IF;
+  IF public.current_user_role() <> 'admin' THEN
+    NEW.status := 'pending';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS reviews_guard_insert_status ON public.reviews;
+CREATE TRIGGER reviews_guard_insert_status
+  BEFORE INSERT ON public.reviews
+  FOR EACH ROW EXECUTE FUNCTION public.guard_review_insert_status();
+
+CREATE OR REPLACE FUNCTION public.guard_store_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NULL AND COALESCE(auth.role(), '') <> 'anon' THEN
+    RETURN NEW;
+  END IF;
+  IF public.current_user_role() <> 'admin' THEN
+    NEW.status := OLD.status;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS stores_guard_status ON public.stores;
+CREATE TRIGGER stores_guard_status
+  BEFORE UPDATE ON public.stores
+  FOR EACH ROW EXECUTE FUNCTION public.guard_store_status();

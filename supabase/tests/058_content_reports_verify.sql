@@ -4,7 +4,7 @@
 -- one transaction that is rolled back, so no data changes. It needs at least
 -- one profile with role = 'customer', one other profile, and one review.
 --
--- Success prints: NOTICE  058 content reports: ALL CHECKS PASSED
+-- Success returns one row: 058 content reports: ALL CHECKS PASSED
 -- Any failure raises an exception naming the check.
 
 BEGIN;
@@ -77,17 +77,25 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL;
   END;
 
+  -- 7. An author cannot approve their own review
+  SELECT count(*) INTO v_rows FROM public.reviews WHERE customer_id = v_customer AND status = 'approved';
+  UPDATE public.reviews SET status = 'approved' WHERE customer_id = v_customer;
+  IF (SELECT count(*) FROM public.reviews WHERE customer_id = v_customer AND status = 'approved') <> v_rows THEN
+    RAISE EXCEPTION 'Check 7 failed: author self-approved a review';
+  END IF;
+
   RESET ROLE;
 
-  -- 7. Admins were notified of the report (only if any admin exists)
+  -- 8. Admins were notified of the report (only if any admin exists)
   IF EXISTS (SELECT 1 FROM public.profiles WHERE role = 'admin') THEN
     IF (SELECT count(*) FROM public.notifications WHERE type = 'content_report') <= v_admin_notifications THEN
-      RAISE EXCEPTION 'Check 7 failed: no admin notification for a new report';
+      RAISE EXCEPTION 'Check 8 failed: no admin notification for a new report';
     END IF;
   END IF;
 
-  RAISE NOTICE '058 content reports: ALL CHECKS PASSED';
 END;
 $$;
+
+SELECT '058 content reports: ALL CHECKS PASSED' AS result;
 
 ROLLBACK;

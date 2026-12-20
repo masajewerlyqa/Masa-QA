@@ -21,7 +21,8 @@ export async function resolveContentReport(
 ): Promise<ReportActionResult> {
   const { user, profile } = await getCurrentUserWithProfile();
   if (!user || profile?.role !== "admin") return { ok: false, error: "Unauthorized" };
-  if (!REMOVAL[targetType]) return { ok: false, error: "Unknown target" };
+  if (!Object.hasOwn(REMOVAL, targetType)) return { ok: false, error: "Unknown target" };
+  if (decision !== "remove" && decision !== "dismiss") return { ok: false, error: "Unknown decision" };
 
   const service = requireServiceClient();
 
