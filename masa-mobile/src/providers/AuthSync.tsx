@@ -26,6 +26,14 @@ export function AuthSync({ children }: PropsWithChildren): React.JSX.Element {
     let mounted = true;
     const client = getSupabase();
 
+    // Never hold the app on the loading screen: if restoring the stored session
+    // hangs (slow or no network while refreshing a token), continue signed out
+    // after a few seconds. onAuthStateChange still applies the session if it
+    // arrives later.
+    const restoreTimeout = setTimeout(() => {
+      if (mounted) setLoading(false);
+    }, 6000);
+
     ensureSecureStoreMigration()
       .then(() => client.auth.getSession())
       .then(({ data: { session: initialSession }, error }) => {
@@ -33,6 +41,7 @@ export function AuthSync({ children }: PropsWithChildren): React.JSX.Element {
         if (error && __DEV__) {
           console.warn('[AuthSync] getSession failed:', error.message);
         }
+        clearTimeout(restoreTimeout);
         setSession(initialSession);
         setLoading(false);
       })
@@ -64,6 +73,7 @@ export function AuthSync({ children }: PropsWithChildren): React.JSX.Element {
 
     return () => {
       mounted = false;
+      clearTimeout(restoreTimeout);
       subscription.subscription.unsubscribe();
       appSub.remove();
       void client.auth.stopAutoRefresh();

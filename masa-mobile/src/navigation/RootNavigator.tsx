@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -47,10 +48,18 @@ export function RootNavigator(): React.JSX.Element {
   const hydrated = useSettingsStore((s) => s.hydrated);
   const onboarded = useSettingsStore((s) => s.onboarded);
   const user = useAuthStore((s) => s.user);
+  // Start-up must not wait forever on the persisted settings: if AsyncStorage
+  // never answers, continue with defaults (welcome flow) after a few seconds.
+  const [hydrationTimedOut, setHydrationTimedOut] = useState(false);
+  useEffect(() => {
+    if (hydrated) return;
+    const id = setTimeout(() => setHydrationTimedOut(true), 4000);
+    return () => clearTimeout(id);
+  }, [hydrated]);
 
   // The welcome flow is first-launch only; wait for the persisted flag so a
   // returning user never sees it flash.
-  if (!hydrated && !useSettingsStore.persist.hasHydrated()) {
+  if (!hydrated && !hydrationTimedOut && !useSettingsStore.persist.hasHydrated()) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={theme.colors.primary} size="large" />
