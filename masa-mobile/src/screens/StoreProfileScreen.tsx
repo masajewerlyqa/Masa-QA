@@ -1,13 +1,14 @@
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Mail, MapPin, Phone, Star } from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Flag, Mail, MapPin, Phone, Star } from 'lucide-react-native';
 
 import { MasaBadge } from '../components/MasaBadge';
 import { MasaButton } from '../components/MasaButton';
 import { MasaCard } from '../components/MasaCard';
 import { ProductCard } from '../components/ProductCard';
+import { ReportSheet, type ReportTarget } from '../components/moderation/ReportSheet';
 import { ScreenBackButton } from '../components/ScreenBackButton';
 import { StoreLocationMap } from '../components/store/StoreLocationMap';
 import { SiteShell } from '../components/layout/SiteShell';
@@ -15,7 +16,8 @@ import { MOBILE_CONTENT_PADDING_X, MOBILE_SCROLL_BOTTOM_PADDING } from '../const
 import { fontFamily, theme } from '../constants/theme';
 import { textStyle } from '../constants/typography';
 import { useSettings } from '../context/SettingsContext';
-import { goProduct } from '../navigation/routes';
+import { useAuth } from '../hooks/useAuth';
+import { goAuth, goProduct } from '../navigation/routes';
 import type { RootStackParamList } from '../navigation/types';
 import { getProductsByStore } from '../services/productService';
 import { getPublicStoreById, type PublicStore } from '../services/storeProfileService';
@@ -31,6 +33,9 @@ export function StoreProfileScreen(): React.JSX.Element {
   const [loading, setLoading] = useState(true);
   const [store, setStore] = useState<PublicStore | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const { user } = useAuth();
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const closeReport = useCallback(() => setReportTarget(null), []);
 
   useEffect(() => {
     let mounted = true;
@@ -246,12 +251,31 @@ export function StoreProfileScreen(): React.JSX.Element {
           )}
         </View>
 
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => (user ? setReportTarget({ type: 'store', id: store.id }) : goAuth())}
+          style={styles.reportRow}
+        >
+          <Flag color={theme.colors.masaGray} size={16} />
+          <Text style={[textStyle(isArabic, 'bodySm'), styles.reportText]}>
+            {t('moderation.reportStore')}
+          </Text>
+        </Pressable>
       </ScrollView>
+      <ReportSheet onClose={closeReport} target={reportTarget} />
     </SiteShell>
   );
 }
 
 const styles = StyleSheet.create({
+  reportRow: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 12,
+  },
+  reportText: { color: theme.colors.masaGray },
   card: { gap: 8 },
   conditionsBox: {
     backgroundColor: theme.colors.masaLight,

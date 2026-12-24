@@ -496,6 +496,7 @@ export const ar = {
       products: "المنتجات",
       orders: "الطلبات",
       reviews: "المراجعات",
+      reports: "البلاغات",
       promoCodes: "أكواد الخصم",
       analytics: "التحليلات",
       settings: "الإعدادات",

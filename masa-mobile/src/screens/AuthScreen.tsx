@@ -15,7 +15,8 @@ import { textStyle } from '../constants/typography';
 import { useSettings } from '../context/SettingsContext';
 import { navigateAfterAuth } from '../lib/sellerNavigation';
 import type { RootStackParamList } from '../navigation/types';
-import { goSellerPlans } from '../navigation/routes';
+import { goInfo, goSellerPlans } from '../navigation/routes';
+import { sitePages } from '../constants/siteMap';
 import { getSupabase } from '../api/client';
 import {
   clearPreRegistrationSellerPlan,
@@ -274,6 +275,17 @@ export function AuthScreen(): React.JSX.Element {
             onPress={() => void handleSubmit()}
           />
 
+          <Text style={[textStyle(isArabic, 'caption'), styles.legalText]}>
+            {isArabic ? 'بالمتابعة، أنت توافق على ' : 'By continuing, you agree to the '}
+            <Text onPress={() => goInfo(sitePages.terms)} style={styles.legalLink}>
+              {isArabic ? 'الشروط والأحكام' : 'Terms of Use'}
+            </Text>
+            {isArabic ? ' و' : ' and '}
+            <Text onPress={() => goInfo(sitePages.privacy)} style={styles.legalLink}>
+              {isArabic ? 'سياسة الخصوصية' : 'Privacy Policy'}
+            </Text>
+          </Text>
+
           <MasaButton
             label={
               isSignIn
@@ -305,6 +317,8 @@ export function AuthScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  legalText: { color: theme.colors.masaGray, textAlign: 'center' },
+  legalLink: { color: theme.colors.primary, fontWeight: '600' },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
