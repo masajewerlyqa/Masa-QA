@@ -7,6 +7,35 @@ export type SiteFetchResult<T> =
 
 const DEFAULT_TIMEOUT_MS = 25_000;
 
+/** True when a request moved between the apex and `www` hosts of the same HTTPS site. */
+function isWwwRedirect(requestedUrl: string, finalUrl: string): boolean {
+  try {
+    const from = new URL(requestedUrl);
+    const to = new URL(finalUrl);
+    return (
+      from.protocol === 'https:' &&
+      to.protocol === 'https:' &&
+      from.host !== to.host &&
+      from.host.replace(/^www\./, '') === to.host.replace(/^www\./, '')
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The networking stack drops the Authorization header when a redirect changes
+ * host, so the server answers 401 to a signed-in user. Send the request again
+ * straight to the host it was redirected to, with the header intact.
+ */
+async function fetchFromSite(url: string, init: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.status === 401 && isWwwRedirect(url, res.url)) {
+    return fetch(res.url, init);
+  }
+  return res;
+}
+
 /**
  * Fetch JSON from the same Next.js site as the web app (no CORS from native — not a browser).
  */
@@ -28,7 +57,7 @@ export async function siteFetchJson<T>(
   const timeout = setTimeout(() => controller.abort(), init?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
   try {
-    const res = await fetch(url, {
+    const res = await fetchFromSite(url, {
       ...init,
       signal: controller.signal,
       headers: {
