@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Seller application statuses, mirroring the web app's state machine.
  *
@@ -115,7 +117,28 @@ const AR: Record<SellerApplicationStatus, StatusCopy> = {
   },
 };
 
+const IOS_NO_PAYMENT: Record<'en' | 'ar', Partial<Record<SellerApplicationStatus, StatusCopy>>> = {
+  en: {
+    payment_proof_submitted: {
+      label: 'Under review',
+      detail: 'Your application is being reviewed. This normally takes up to 24 hours.',
+      needsAction: false,
+    },
+    approved: { label: 'Active', detail: 'Your seller account is active.', needsAction: false },
+  },
+  ar: {
+    payment_proof_submitted: {
+      label: 'قيد المراجعة',
+      detail: 'طلبك قيد المراجعة. تستغرق المراجعة عادةً حتى 24 ساعة.',
+      needsAction: false,
+    },
+    approved: { label: 'نشط', detail: 'حسابك كبائع نشط الآن.', needsAction: false },
+  },
+};
+
 export function sellerApplicationStatusCopy(status: string, isArabic: boolean): StatusCopy {
   const table = isArabic ? AR : EN;
-  return table[status as SellerApplicationStatus] ?? table.pending;
+  const copy = table[status as SellerApplicationStatus] ?? table.pending;
+  if (Platform.OS !== 'ios') return copy;
+  return IOS_NO_PAYMENT[isArabic ? 'ar' : 'en'][status as SellerApplicationStatus] ?? copy;
 }

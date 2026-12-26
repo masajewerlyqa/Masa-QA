@@ -503,6 +503,7 @@ export const en = {
       products: "Products",
       orders: "Orders",
       reviews: "Reviews",
+      reports: "Reports",
       promoCodes: "Promo codes",
       analytics: "Analytics",
       settings: "Settings",

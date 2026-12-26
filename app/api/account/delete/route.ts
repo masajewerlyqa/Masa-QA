@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { revokeAppleAuthorization } from "@/lib/auth/apple-revoke";
 import { getUserFromRequest } from "@/lib/auth/request-user";
 import { createClient } from "@/lib/supabase/server";
 import { requireServiceClient } from "@/lib/supabase/service";
@@ -59,6 +60,20 @@ export async function POST(request: Request) {
       { ok: false, error: "You must be signed in to delete your account." },
       { status: 401 }
     );
+  }
+
+  const body = (await request.json().catch(() => null)) as { appleAuthorizationCode?: unknown } | null;
+  const appleAuthorizationCode =
+    typeof body?.appleAuthorizationCode === "string" ? body.appleAuthorizationCode : null;
+  const usesApple = (user.identities ?? []).some((identity) => identity.provider === "apple");
+  if (usesApple && appleAuthorizationCode) {
+    const revoked = await revokeAppleAuthorization(appleAuthorizationCode).catch(() => ({
+      ok: false as const,
+      reason: "revoke_failed" as const,
+    }));
+    if (!revoked.ok) {
+      console.error("[account/delete] Sign in with Apple revoke failed", revoked.reason);
+    }
   }
 
   try {

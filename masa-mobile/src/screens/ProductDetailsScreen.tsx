@@ -1,6 +1,6 @@
 import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Award, Shield, TrendingUp } from 'lucide-react-native';
 
 import { MasaButton } from '../components/MasaButton';
+import { ReportSheet, type ReportTarget } from '../components/moderation/ReportSheet';
 import { ProductCard } from '../components/ProductCard';
 import { SiteShell } from '../components/layout/SiteShell';
 import { MOBILE_CONTENT_PADDING_X } from '../constants/layout';
@@ -35,6 +36,7 @@ import {
   submitReview,
 } from '../services/reviewService';
 import type { ProductReview, ProductReviewStats } from '../services/reviewService';
+import { getHiddenReviewFilter } from '../services/moderationService';
 import type { RootStackParamList } from '../navigation/types';
 import { useCartStore } from '../stores/cartStore';
 import { useWishlistStore } from '../stores/wishlistStore';
@@ -80,6 +82,27 @@ export function ProductDetailsScreen(): React.JSX.Element {
   const [formBody, setFormBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const closeReport = useCallback(() => setReportTarget(null), []);
+  const [blockedUserIds, setBlockedUserIds] = useState<Set<string>>(new Set());
+  const [reportedReviewIds, setReportedReviewIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!user) {
+      setBlockedUserIds(new Set());
+      setReportedReviewIds(new Set());
+      return;
+    }
+    let active = true;
+    void getHiddenReviewFilter(user.id).then((filter) => {
+      if (!active) return;
+      setBlockedUserIds(filter.blockedUserIds);
+      setReportedReviewIds(filter.reportedReviewIds);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const inWishlist = useWishlistStore((s) => s.isInWishlist(productId));
   const toggleWishlist = useWishlistStore((s) => s.toggle);
@@ -327,6 +350,13 @@ export function ProductDetailsScreen(): React.JSX.Element {
           >
             <Ionicons color={theme.colors.primary} name="share-social-outline" size={22} />
           </Pressable>
+          <Pressable
+            accessibilityLabel={t('moderation.reportListing')}
+            onPress={() => (user ? setReportTarget({ type: 'product', id: product.id }) : goAuth())}
+            style={styles.iconAction}
+          >
+            <Ionicons color={theme.colors.primary} name="flag-outline" size={22} />
+          </Pressable>
         </View>
 
         <View style={styles.trustRow}>
@@ -383,10 +413,15 @@ export function ProductDetailsScreen(): React.JSX.Element {
         {activeTab === 'reviews' ? (
           <View style={styles.reviewsWrap}>
             {(() => {
+              const visible = reviews.filter(
+                (r) =>
+                  !reportedReviewIds.has(r.id) &&
+                  !(r.customerId && blockedUserIds.has(r.customerId)),
+              );
               const list =
-                myReview && !reviews.some((r) => r.id === myReview.id)
-                  ? [myReview, ...reviews]
-                  : reviews;
+                myReview && !visible.some((r) => r.id === myReview.id)
+                  ? [myReview, ...visible]
+                  : visible;
 
               if (list.length === 0) {
                 return <Text style={styles.mutedText}>{t('product.noReviewsYet')}</Text>;
@@ -408,6 +443,29 @@ export function ProductDetailsScreen(): React.JSX.Element {
                           { month: 'short', day: 'numeric', year: 'numeric' },
                         )}
                       </Text>
+                      {review.id !== myReview?.id ? (
+                        <Pressable
+                          accessibilityLabel={t('moderation.moreActions')}
+                          hitSlop={10}
+                          onPress={() =>
+                            user
+                              ? setReportTarget({
+                                  type: 'review',
+                                  id: review.id,
+                                  author: review.customerId
+                                    ? { id: review.customerId, name: review.customerName }
+                                    : null,
+                                })
+                              : goAuth()
+                          }
+                        >
+                          <Ionicons
+                            color={theme.colors.masaGray}
+                            name="ellipsis-horizontal"
+                            size={18}
+                          />
+                        </Pressable>
+                      ) : null}
                     </View>
                   </View>
                   {review.title ? <Text style={styles.reviewTitle}>{review.title}</Text> : null}
@@ -505,6 +563,16 @@ export function ProductDetailsScreen(): React.JSX.Element {
         ) : null}
 
       </ScrollView>
+      <ReportSheet
+        onBlocked={(userId) => setBlockedUserIds((prev) => new Set(prev).add(userId))}
+        onClose={closeReport}
+        onReported={(target) => {
+          if (target.type === 'review') {
+            setReportedReviewIds((prev) => new Set(prev).add(target.id));
+          }
+        }}
+        target={reportTarget}
+      />
     </SiteShell>
   );
 }

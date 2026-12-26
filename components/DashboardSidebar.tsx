@@ -17,6 +17,7 @@ import {
   X,
   CalendarClock,
   ScrollText,
+  Flag,
   LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ const adminNav: NavItem[] = [
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/orders", label: "Orders", icon: DollarSign },
   { href: "/admin/reviews", label: "Reviews", icon: Star },
+  { href: "/admin/reports", label: "Reports", icon: Flag },
   { href: "/admin/promo", label: "Promo codes", icon: Tag },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/settings", label: "Settings", icon: Settings },
@@ -72,6 +74,7 @@ export function DashboardSidebar({ type, mobileOpen, onMobileClose }: DashboardS
       Products: t("dashboard.nav.products"),
       Orders: t("dashboard.nav.orders"),
       Reviews: t("dashboard.nav.reviews"),
+      Reports: t("dashboard.nav.reports"),
       "Promo codes": t("dashboard.nav.promoCodes"),
       Analytics: t("dashboard.nav.analytics"),
       Settings: t("dashboard.nav.settings"),

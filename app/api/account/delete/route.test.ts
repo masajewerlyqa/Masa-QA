@@ -15,6 +15,12 @@ const adminDeleteUser = vi.fn();
 const storageList = vi.fn();
 const storageRemove = vi.fn();
 
+const revokeAppleAuthorization = vi.fn();
+
+vi.mock("@/lib/auth/apple-revoke", () => ({
+  revokeAppleAuthorization: (...args: unknown[]) => revokeAppleAuthorization(...args),
+}));
+
 vi.mock("@/lib/auth/request-user", () => ({
   getUserFromRequest: (...args: unknown[]) => getUserFromRequest(...args),
 }));
@@ -51,6 +57,7 @@ beforeEach(() => {
   adminDeleteUser.mockResolvedValue({ error: null });
   storageList.mockResolvedValue({ data: [], error: null });
   storageRemove.mockResolvedValue({ error: null });
+  revokeAppleAuthorization.mockResolvedValue({ ok: true });
 });
 
 describe("POST /api/account/delete", () => {
@@ -126,5 +133,33 @@ describe("POST /api/account/delete", () => {
 
     expect(res.status).toBe(200);
     expect(adminDeleteUser).toHaveBeenCalledWith("user-self");
+  });
+
+  it("revokes Sign in with Apple before deleting an Apple-linked account", async () => {
+    getUserFromRequest.mockResolvedValue({ id: "user-1", identities: [{ provider: "apple" }] });
+
+    const res = await POST(req({ appleAuthorizationCode: "code-123" }));
+
+    expect(res.status).toBe(200);
+    expect(revokeAppleAuthorization).toHaveBeenCalledWith("code-123");
+    expect(adminDeleteUser).toHaveBeenCalledWith("user-1");
+  });
+
+  it("still deletes the account when Apple revocation fails", async () => {
+    getUserFromRequest.mockResolvedValue({ id: "user-1", identities: [{ provider: "apple" }] });
+    revokeAppleAuthorization.mockResolvedValue({ ok: false, reason: "revoke_failed" });
+
+    const res = await POST(req({ appleAuthorizationCode: "code-123" }));
+
+    expect(res.status).toBe(200);
+    expect(adminDeleteUser).toHaveBeenCalledWith("user-1");
+  });
+
+  it("does not call Apple for accounts without an Apple identity", async () => {
+    getUserFromRequest.mockResolvedValue({ id: "user-1", identities: [{ provider: "email" }] });
+
+    await POST(req({ appleAuthorizationCode: "code-123" }));
+
+    expect(revokeAppleAuthorization).not.toHaveBeenCalled();
   });
 });

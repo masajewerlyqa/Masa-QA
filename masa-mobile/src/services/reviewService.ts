@@ -11,6 +11,7 @@ export type ProductReview = {
   title: string | null;
   body: string | null;
   createdAt: string;
+  customerId: string | null;
   customerName: string | null;
   status?: 'pending' | 'approved' | 'rejected';
 };
@@ -66,6 +67,7 @@ export async function getProductReviews(productId: string, limit = 20): Promise<
     title: row.title,
     body: row.body,
     createdAt: row.created_at,
+    customerId: row.customer_id ?? null,
     customerName: namesById.get(row.customer_id) ?? null,
   }));
 }
@@ -118,6 +120,7 @@ export async function getCustomerReviewForProduct(
     title: data.title,
     body: data.body,
     createdAt: data.created_at,
+    customerId,
     customerName: null,
     status: (data.status as ProductReview['status']) ?? 'pending',
   };

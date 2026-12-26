@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { MobileTopBar } from '../components/MobileTopBar';
 import { MasaCard } from '../components/MasaCard';
@@ -14,9 +14,9 @@ import { useCartStore } from '../stores/cartStore';
 import { useWishlistStore } from '../stores/wishlistStore';
 
 const channels = [
-  { id: 'chat', title: 'Live Chat', subtitle: 'Instant support from MASA team', icon: 'chatbubble-outline' },
-  { id: 'email', title: 'Email Support', subtitle: 'support@masa.com', icon: 'mail-outline' },
-  { id: 'call', title: 'Phone', subtitle: '+974 0000 0000', icon: 'call-outline' },
+  { id: 'chat', title: 'WhatsApp', subtitle: 'Chat with the MASA team', icon: 'logo-whatsapp', url: 'https://wa.me/97472233141' },
+  { id: 'email', title: 'Email Support', subtitle: 'support@masajewelry.com', icon: 'mail-outline', url: 'mailto:support@masajewelry.com' },
+  { id: 'call', title: 'Phone', subtitle: '+974 7223 3141', icon: 'call-outline', url: 'tel:+97472233141' },
 ] as const;
 
 const supportLinks = [
@@ -41,15 +41,21 @@ export function SupportScreen(): React.JSX.Element {
           subtitle={infoPages.contact[language].intro}
         />
         {channels.map((channel) => (
-          <MasaCard key={channel.id} style={styles.card}>
-            <View style={styles.row}>
-              <Ionicons color={theme.colors.primary} name={channel.icon} size={18} />
-              <View>
-                <Text style={styles.title}>{channel.title}</Text>
-                <Text style={styles.subtitle}>{channel.subtitle}</Text>
+          <Pressable
+            accessibilityRole="link"
+            key={channel.id}
+            onPress={() => void Linking.openURL(channel.url)}
+          >
+            <MasaCard style={styles.card}>
+              <View style={styles.row}>
+                <Ionicons color={theme.colors.primary} name={channel.icon} size={18} />
+                <View>
+                  <Text style={styles.title}>{channel.title}</Text>
+                  <Text style={styles.subtitle}>{channel.subtitle}</Text>
+                </View>
               </View>
-            </View>
-          </MasaCard>
+            </MasaCard>
+          </Pressable>
         ))}
         <MasaCard style={styles.card}>
           <Text style={styles.groupTitle}>{t('footer.support')}</Text>
