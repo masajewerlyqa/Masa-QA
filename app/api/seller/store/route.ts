@@ -33,7 +33,11 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       store: { id: store.id, name: store.name, status: store.status },
-      stats,
+      stats: {
+        totalRevenue: stats.totalRevenue,
+        totalOrders: stats.orderCount,
+        productsListed: stats.productCount,
+      },
     });
   } catch (e) {
     // Surfaced rather than swallowed, so the app can tell "no store" apart from
