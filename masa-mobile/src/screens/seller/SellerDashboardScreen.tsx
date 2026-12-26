@@ -155,7 +155,7 @@ export function SellerDashboardScreen(): React.JSX.Element {
     {
       id: 'revenue',
       label: t('seller.overview.totalRevenue'),
-      value: stats ? `${stats.totalRevenue.toLocaleString()} QAR` : '—',
+      value: stats ? formatCurrencyFromUsd(stats.totalRevenue, currency, language) : '—',
       icon: 'cash-outline' as const,
     },
     {
