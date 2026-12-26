@@ -4,13 +4,10 @@ import { Platform } from 'react-native';
 /**
  * Production site used when dev localhost is unreachable from a device.
  *
- * Must be the `www` host, not the apex domain: masajewelry.com 307-redirects to
- * www.masajewelry.com at the Vercel/DNS level, and that redirect drops the
- * Authorization header on requests made from this app (Android's networking
- * stack does not forward it across a host change). Using the apex here silently
- * turned every authenticated request into an anonymous one after the redirect.
+ * Should be the host Vercel serves directly: www.masajewelry.com 308-redirects
+ * to masajewelry.com. `siteFetchJson` recovers if that direction changes again.
  */
-const DEFAULT_PRODUCTION_SITE = 'https://www.masajewelry.com';
+const DEFAULT_PRODUCTION_SITE = 'https://masajewelry.com';
 
 export type SupabaseEnv = {
   url: string;
