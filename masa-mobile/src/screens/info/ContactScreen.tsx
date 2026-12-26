@@ -12,8 +12,7 @@ import { MOBILE_CONTENT_PADDING_X } from '../../constants/layout';
 import { fontFamily, theme } from '../../constants/theme';
 import { textStyle } from '../../constants/typography';
 import { useSettings } from '../../context/SettingsContext';
-import { goInfo } from '../../navigation/routes';
-import { sitePages } from '../../constants/siteMap';
+import { navigateToBecomeSeller } from '../../lib/sellerNavigation';
 
 export function ContactScreen(): React.JSX.Element {
   const { isArabic, t } = useSettings();
@@ -111,7 +110,7 @@ export function ContactScreen(): React.JSX.Element {
 
       <PrimaryCtaBand
         isArabic={isArabic}
-        onPrimary={() => goInfo(sitePages.contact)}
+        onPrimary={() => void navigateToBecomeSeller()}
         primaryLabel={isArabic ? 'قدّم كبائع' : 'Apply as Seller'}
         subtitle={
           isArabic

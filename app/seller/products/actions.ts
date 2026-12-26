@@ -38,6 +38,9 @@ function uniqueSlug(base: string): string {
   return `${slug}-${Date.now().toString(36)}`;
 }
 
+const PRICE_NOT_CALCULATED =
+  "We could not calculate a price. Use Gold with a karat such as 18K, Silver or Diamond as the metal type, and enter the weight.";
+
 export async function createProduct(
   formData: ProductFormValues,
   imageUrls: string[] = [],
@@ -92,6 +95,9 @@ export async function createProduct(
     craftsmanshipMargin: parsed.data.craftsmanship_margin,
     storedPrice: 0,
   });
+  if (parsed.data.status === "active" && dynamicPrice.finalPriceUsd <= 0) {
+    return { ok: false, error: PRICE_NOT_CALCULATED };
+  }
 
   const { data: product, error: insertError } = await supabase
     .from("products")
@@ -162,6 +168,9 @@ export async function updateProduct(
     craftsmanshipMargin: parsed.data.craftsmanship_margin,
     storedPrice: existing.price,
   });
+  if (parsed.data.status === "active" && dynamicPrice.finalPriceUsd <= 0) {
+    return { ok: false, error: PRICE_NOT_CALCULATED };
+  }
 
   const { error: updateError } = await supabase
     .from("products")

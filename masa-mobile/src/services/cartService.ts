@@ -1,7 +1,7 @@
 import { Product } from '../types/catalog';
 import { ServiceResult } from '../types/service';
 import { supabase } from './supabase';
-import { getProductById, mapProduct, ProductRow, PRODUCT_SELECT } from './productService';
+import { getProductById, mapProducts, ProductRow, PRODUCT_SELECT } from './productService';
 
 export type CartItemWithProduct = {
   id: string;
@@ -85,14 +85,16 @@ export async function getCartWithProducts(): Promise<CartItemWithProduct[]> {
 
   type Row = { id: string; product_id: string; quantity: number; product: ProductRow | null };
 
-  return (data as unknown as Row[])
-    .filter((item): item is Row & { product: ProductRow } => item.product !== null)
-    .map((item) => ({
-      id: item.id,
-      productId: item.product_id,
-      quantity: item.quantity,
-      product: mapProduct(item.product),
-    }));
+  const rows = (data as unknown as Row[]).filter(
+    (item): item is Row & { product: ProductRow } => item.product !== null,
+  );
+  const products = await mapProducts(rows.map((item) => item.product));
+  return rows.map((item, index) => ({
+    id: item.id,
+    productId: item.product_id,
+    quantity: item.quantity,
+    product: products[index]!,
+  }));
 }
 
 export async function addToCart(

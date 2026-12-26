@@ -5,6 +5,8 @@ export type Product = {
   imageUrl: string;
   price: string;
   priceUsd?: number;
+  /** False when the current market price could not be loaded and `priceUsd` may be outdated. */
+  hasLivePrice?: boolean;
   originalPrice?: string;
   discountLabel?: string;
   isFeatured?: boolean;

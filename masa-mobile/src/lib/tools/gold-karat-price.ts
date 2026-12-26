@@ -3,5 +3,3 @@ export function goldPricePerGramAtPurity(price24KPerGramQAR: number, purity: num
   if (!Number.isFinite(price24KPerGramQAR) || !Number.isFinite(purity)) return 0;
   return Math.round(price24KPerGramQAR * purity * 100) / 100;
 }
-
-export const DEFAULT_GOLD_PRICE_QAR = 272.5;

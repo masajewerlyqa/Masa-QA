@@ -1,5 +1,6 @@
 import type { AdvisorPreferences, AdvisorResponse, ProductRecommendation } from '../lib/advisor-types';
 import { BUDGET_RANGES, METALS, OCCASIONS, STYLES } from '../lib/advisor-types';
+import { getLivePrices } from './livePriceService';
 import { supabase } from './supabase';
 
 type ScoredProduct = {
@@ -90,8 +91,6 @@ export async function getRecommendations(
       'id, store_id, name, description, price, compare_at_price, category, metal_type, stores!inner(id, name, status), product_images(url, sort_order)',
     )
     .eq('stores.status', 'approved')
-    .gte('price', minPrice)
-    .lte('price', maxPrice)
     .order('created_at', { ascending: false })
     .limit(80);
 
@@ -103,7 +102,11 @@ export async function getRecommendations(
     };
   }
 
-  const allProducts: ScoredProduct[] = (data as Array<Record<string, unknown>>).map((row) => {
+  const rows = data as Array<Record<string, unknown>>;
+  const livePrices = await getLivePrices(rows.map((row) => String(row.id)));
+  const allProducts: ScoredProduct[] = rows.map((row) => {
+    const live = livePrices[String(row.id)];
+    const comparePrice = live ? live.originalPrice : row.compare_at_price;
     const images = ((row.product_images as { url: string; sort_order: number }[]) ?? []).sort(
       (a, b) => a.sort_order - b.sort_order,
     );
@@ -111,7 +114,7 @@ export async function getRecommendations(
     return {
       id: String(row.id),
       name: String(row.name),
-      price: Number(row.price),
+      price: live?.price ?? Number(row.price),
       category: String(row.category ?? 'Jewelry'),
       metal: row.metal_type ? String(row.metal_type) : undefined,
       description: row.description ? String(row.description) : undefined,
@@ -120,10 +123,9 @@ export async function getRecommendations(
         'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800',
       storeName: (store as { name: string })?.name ?? 'Store',
       storeId: String(row.store_id),
-      originalPrice:
-        row.compare_at_price != null ? Number(row.compare_at_price) : undefined,
+      originalPrice: comparePrice != null ? Number(comparePrice) : undefined,
     };
-  });
+  }).filter((product) => product.price >= minPrice && product.price <= maxPrice);
 
   const scoredAll = allProducts
     .map((product) => {

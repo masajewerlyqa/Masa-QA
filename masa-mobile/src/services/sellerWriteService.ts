@@ -248,14 +248,3 @@ export function updateSellerPolicy(payload: StorePolicyFormPayload): Promise<Act
     r.ok ? (r.data as ActionResult) : { ok: false, error: r.error },
   );
 }
-
-// ---- Reviews ----
-
-export function updateSellerReviewStatus(
-  reviewId: string,
-  status: 'approved' | 'rejected',
-): Promise<ActionResult> {
-  return sitePostJsonAuthed<ActionResult>('/api/seller/reviews', { reviewId, status }).then((r) =>
-    r.ok ? (r.data as ActionResult) : { ok: false, error: r.error },
-  );
-}

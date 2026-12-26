@@ -37,6 +37,11 @@ const BUILDING_TYPES = [
   { value: 'other', en: 'Other', ar: 'أخرى' },
 ] as const;
 
+const ORDER_ERROR_KEYS: Record<string, string> = {
+  PRICE_CHANGED: 'checkout.priceChanged',
+  STORE_CLOSED: 'storefront.storeClosed',
+  STORE_HOURS_NOT_SET: 'storefront.storeHoursNotSet',
+};
 
 export function CheckoutScreen(): React.JSX.Element {
   const { user } = useAuth();
@@ -119,6 +124,12 @@ export function CheckoutScreen(): React.JSX.Element {
       return;
     }
 
+    if (items.some((item) => item.product.hasLivePrice === false)) {
+      setSubmitError(t('common.connectionError'));
+      void refresh();
+      return;
+    }
+
     const shipping: OrderShippingPayload = {
       firstName: firstName.trim(),
       deliveryPhone: phone.trim(),
@@ -141,10 +152,13 @@ export function CheckoutScreen(): React.JSX.Element {
       const result = await placeOrder({
         paymentMethod,
         shipping,
+        expectedSubtotal: subtotal,
         promoCode: promoCode.trim() || undefined,
       });
       if (!result.ok) {
-        setSubmitError(result.error || t('checkout.placeOrderFailed'));
+        const messageKey = result.error ? ORDER_ERROR_KEYS[result.error] : undefined;
+        setSubmitError(messageKey ? t(messageKey) : result.error || t('checkout.placeOrderFailed'));
+        await refresh();
         return;
       }
       // Nothing was charged; the courier collects on delivery.
@@ -232,6 +246,30 @@ export function CheckoutScreen(): React.JSX.Element {
               value={streetNo}
             />
           </View>
+
+          <View style={styles.grid}>
+            <TextInput
+              onChangeText={setBuildingNo}
+              placeholder={t('checkout.buildingNo')}
+              placeholderTextColor={theme.colors.masaGray}
+              style={[styles.input, styles.gridItem]}
+              value={buildingNo}
+            />
+            <TextInput
+              onChangeText={setFloorNo}
+              placeholder={t('checkout.floorNo')}
+              placeholderTextColor={theme.colors.masaGray}
+              style={[styles.input, styles.gridItem]}
+              value={floorNo}
+            />
+          </View>
+          <TextInput
+            onChangeText={setApartmentNo}
+            placeholder={t('checkout.apartmentUnitNo')}
+            placeholderTextColor={theme.colors.masaGray}
+            style={styles.input}
+            value={apartmentNo}
+          />
 
           <TextInput
             onChangeText={setLandmark}

@@ -2,8 +2,9 @@ import { useRoute, useFocusEffect } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { User } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { SocialAuthButtonsMobile } from '../components/auth/SocialAuthButtonsMobile';
 import { MasaButton } from '../components/MasaButton';
@@ -18,6 +19,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { goInfo, goSellerPlans } from '../navigation/routes';
 import { sitePages } from '../constants/siteMap';
 import { getSupabase } from '../api/client';
+import { resolveSiteUrl } from '../config/env';
 import {
   clearPreRegistrationSellerPlan,
   getPreRegistrationSellerPlan,
@@ -25,9 +27,10 @@ import {
 import type { SellerPlanId } from '../constants/sellerPlans';
 import {
   completeAuthFlow,
-  requestPasswordReset,
+  resendSignUpCode,
   signInWithPassword,
   signUpWithEmail,
+  verifySignUpCode,
   type RegistrationIntent,
 } from '../services/authService';
 
@@ -50,15 +53,9 @@ export function AuthScreen(): React.JSX.Element {
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<SellerPlanId | null>(null);
-  const [isResetting, setIsResetting] = useState(false);
-
-  const handleForgotPassword = async (): Promise<void> => {
-    setMessage(null);
-    setIsResetting(true);
-    const result = await requestPasswordReset(email, language);
-    setIsResetting(false);
-    setMessage(result.message);
-  };
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [code, setCode] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (route.params?.mode) setMode(route.params.mode);
@@ -76,12 +73,38 @@ export function AuthScreen(): React.JSX.Element {
   const brand = t('common.brand');
   const authLang = language === 'ar' ? 'ar' : 'en';
 
-  const finishAuth = async (): Promise<void> => {
-    const { data } = await getSupabase().auth.getUser();
-    const user = data.user;
+  const finishAuth = async (verifiedUser?: User): Promise<void> => {
+    const user = verifiedUser ?? (await getSupabase().auth.getUser()).data.user;
     if (!user) return;
     const { role } = await completeAuthFlow(user, isSignIn ? undefined : intent);
     navigateAfterAuth(role, isSignIn ? undefined : intent);
+  };
+
+  const handleVerify = async (): Promise<void> => {
+    setMessage(null);
+    setNotice(null);
+    setIsSubmitting(true);
+    const user = await verifySignUpCode(email, code);
+    if (user) await finishAuth(user);
+    else setMessage(t('auth.register.invalidCode'));
+    setIsSubmitting(false);
+  };
+
+  const handleResend = async (): Promise<void> => {
+    setMessage(null);
+    setNotice(null);
+    setIsSubmitting(true);
+    const result = await resendSignUpCode(email, authLang);
+    if (result.ok) setNotice(t('auth.register.codeResent'));
+    else setMessage(result.message ?? t('common.somethingWentWrong'));
+    setIsSubmitting(false);
+  };
+
+  const leaveVerification = (): void => {
+    setAwaitingCode(false);
+    setCode('');
+    setMessage(null);
+    setNotice(null);
   };
 
   const handleSubmit = async (): Promise<void> => {
@@ -98,8 +121,13 @@ export function AuthScreen(): React.JSX.Element {
     if (isSignIn) {
       const result = await signInWithPassword(email.trim(), password, authLang);
       if (result.error || result.message) {
-        setMessage(result.message ?? result.error?.message ?? t('common.somethingWentWrong'));
         setIsSubmitting(false);
+        if (result.error?.code === 'email_not_confirmed') {
+          setAwaitingCode(true);
+          await handleResend();
+          return;
+        }
+        setMessage(result.message ?? result.error?.message ?? t('common.somethingWentWrong'));
         return;
       }
       await finishAuth();
@@ -114,11 +142,7 @@ export function AuthScreen(): React.JSX.Element {
         return;
       }
       if (result.needsEmailConfirmation) {
-        setMessage(
-          isArabic
-            ? 'تحقق من بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول.'
-            : 'Check your inbox to verify your email, then sign in.',
-        );
+        setAwaitingCode(true);
         setIsSubmitting(false);
         return;
       }
@@ -127,6 +151,75 @@ export function AuthScreen(): React.JSX.Element {
 
     setIsSubmitting(false);
   };
+
+  if (awaitingCode) {
+    return (
+      <SiteShell>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <MasaCard style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Text style={[styles.cardTitle, { fontFamily: luxury }]}>
+                {t('auth.register.verifyEmail')}
+              </Text>
+              <Text style={[textStyle(isArabic, 'body'), styles.verifyText]}>
+                {t('auth.register.sentVerificationTo')} {email.trim()}.{' '}
+                {t('auth.register.verifyEmailHint')}
+              </Text>
+            </View>
+
+            {message ? (
+              <View style={styles.errorBox}>
+                <Text style={styles.errorText}>{message}</Text>
+              </View>
+            ) : null}
+            {notice ? (
+              <Text style={[textStyle(isArabic, 'bodySm'), styles.verifyText]}>{notice}</Text>
+            ) : null}
+
+            <Text style={[textStyle(isArabic, 'bodySm'), styles.label]}>
+              {t('auth.register.verificationCodeLabel')}
+            </Text>
+            <TextInput
+              accessibilityLabel={t('auth.register.verificationCodeLabel')}
+              autoComplete="one-time-code"
+              keyboardType="number-pad"
+              maxLength={6}
+              onChangeText={setCode}
+              placeholder="000000"
+              placeholderTextColor={theme.colors.masaGray}
+              style={[styles.input, styles.codeInput]}
+              textContentType="oneTimeCode"
+              value={code}
+            />
+
+            <MasaButton
+              disabled={isSubmitting || code.trim().length !== 6}
+              label={
+                isSubmitting ? t('auth.register.verifyingCode') : t('auth.register.verifyCode')
+              }
+              onPress={() => void handleVerify()}
+            />
+            <MasaButton
+              disabled={isSubmitting}
+              label={t('auth.register.resendCode')}
+              onPress={() => void handleResend()}
+              variant="outline"
+            />
+            <MasaButton
+              disabled={isSubmitting}
+              label={isArabic ? 'رجوع' : 'Back'}
+              onPress={leaveVerification}
+              variant="ghost"
+            />
+          </MasaCard>
+        </ScrollView>
+      </SiteShell>
+    );
+  }
 
   return (
     <SiteShell>
@@ -244,16 +337,10 @@ export function AuthScreen(): React.JSX.Element {
           {/* Mirrors web LoginForm's "Forgot password?" link (sign-in only). */}
           {isSignIn ? (
             <Text
-              onPress={isResetting ? undefined : () => void handleForgotPassword()}
+              onPress={() => void Linking.openURL(`${resolveSiteUrl()}/forgot-password`)}
               style={styles.forgotLink}
             >
-              {isResetting
-                ? isArabic
-                  ? 'جاري الإرسال...'
-                  : 'Sending...'
-                : isArabic
-                  ? 'نسيت كلمة المرور؟'
-                  : 'Forgot password?'}
+              {isArabic ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
             </Text>
           ) : null}
 
@@ -398,6 +485,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  verifyText: { textAlign: 'center' },
+  codeInput: { fontSize: 20, letterSpacing: 8, textAlign: 'center' },
   errorBox: {
     backgroundColor: '#fef2f2',
     borderColor: '#fecaca',

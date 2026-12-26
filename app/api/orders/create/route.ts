@@ -19,6 +19,8 @@ export const dynamic = "force-dynamic";
 type CreateOrderBody = {
   paymentMethod?: unknown;
   promoCode?: unknown;
+  /** Subtotal in USD the customer saw, so a changed price is never charged silently. */
+  expectedSubtotal?: unknown;
   shipping?: Record<string, unknown>;
 };
 
@@ -67,6 +69,10 @@ export async function POST(request: Request) {
   formData.set("payment_method", body.paymentMethod);
   if (typeof body.promoCode === "string" && body.promoCode.trim()) {
     formData.set("promo_code", body.promoCode.trim());
+  }
+
+  if (typeof body.expectedSubtotal === "number" && Number.isFinite(body.expectedSubtotal)) {
+    formData.set("expected_subtotal", String(body.expectedSubtotal));
   }
 
   const shipping = body.shipping ?? {};

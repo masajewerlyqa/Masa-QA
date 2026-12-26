@@ -23,6 +23,14 @@ export const productFormSchema = z.object({
       message: "Gold karat is required for gold products",
     });
   }
+  const isMarketPriced = isGold || ["silver", "فضة", "diamond", "diamonds", "الماس", "ألماس"].includes(metal);
+  if (isMarketPriced && !value.weight) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["weight"],
+      message: "Weight is required to price gold, silver and diamond products",
+    });
+  }
 });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;

@@ -8,10 +8,9 @@ import { ToolPageHero } from '../components/tools/ToolPageHero';
 import { ContentContainer } from '../components/layout/ContentContainer';
 import { fontFamily, theme } from '../constants/theme';
 import { useSettings } from '../context/SettingsContext';
-import {
-  DEFAULT_GOLD_PRICE_QAR,
-  goldPricePerGramAtPurity,
-} from '../lib/tools/gold-karat-price';
+import { useLiveGoldPrice } from '../hooks/useLiveGoldPrice';
+import { goldPricePerGramAtPurity } from '../lib/tools/gold-karat-price';
+import { parseDecimal } from '../utils/currency';
 
 const GOLD_KARATS = [
   { value: '24', label: '24K (99.9% Pure)', purity: 0.999 },
@@ -35,9 +34,9 @@ export function ZakatCalculatorScreen(): React.JSX.Element {
   const [weight, setWeight] = useState('');
   const [karat, setKarat] = useState('22');
   const [syncPrice, setSyncPrice] = useState(true);
-  const [goldPrice, setGoldPrice] = useState(
-    goldPricePerGramAtPurity(DEFAULT_GOLD_PRICE_QAR, 0.917).toFixed(2),
-  );
+  const liveGoldPrice = useLiveGoldPrice();
+  const [goldPrice, setGoldPrice] = useState('');
+  const [invalidInput, setInvalidInput] = useState(false);
   const [result, setResult] = useState<{
     pureGold: number;
     totalValue: number;
@@ -46,16 +45,22 @@ export function ZakatCalculatorScreen(): React.JSX.Element {
   } | null>(null);
 
   useEffect(() => {
-    if (!syncPrice) return;
+    if (!syncPrice || liveGoldPrice == null) return;
     const p = GOLD_KARATS.find((k) => k.value === karat)?.purity ?? 0.917;
-    setGoldPrice(goldPricePerGramAtPurity(DEFAULT_GOLD_PRICE_QAR, p).toFixed(2));
-  }, [karat, syncPrice]);
+    setGoldPrice(goldPricePerGramAtPurity(liveGoldPrice, p).toFixed(2));
+  }, [karat, syncPrice, liveGoldPrice]);
 
   const calculate = (): void => {
-    const weightNum = parseFloat(weight) || 0;
+    const weightNum = parseDecimal(weight);
     const karatInfo = GOLD_KARATS.find((k) => k.value === karat);
     const purity = karatInfo?.purity ?? 0.917;
-    const priceNum = parseFloat(goldPrice) || goldPricePerGramAtPurity(DEFAULT_GOLD_PRICE_QAR, purity);
+    const priceNum = parseDecimal(goldPrice);
+    const isValid = weightNum > 0 && priceNum > 0;
+    setInvalidInput(!isValid);
+    if (!isValid) {
+      setResult(null);
+      return;
+    }
     const pureGold = weightNum * purity;
     const totalValue = weightNum * priceNum;
     const meetsNisab = pureGold >= NISAB_GRAMS;
@@ -88,6 +93,7 @@ export function ZakatCalculatorScreen(): React.JSX.Element {
               keyboardType="decimal-pad"
               onChangeText={setWeight}
               placeholder="0.00"
+              placeholderTextColor={theme.colors.masaGray}
               style={styles.input}
               value={weight}
             />
@@ -110,12 +116,21 @@ export function ZakatCalculatorScreen(): React.JSX.Element {
             </View>
             <Text style={styles.label}>{isArabic ? 'سعر الغرام (ر.ق)' : 'Price per gram (QAR)'}</Text>
             <TextInput
-              editable={!syncPrice}
+              editable={!syncPrice || liveGoldPrice == null}
               keyboardType="decimal-pad"
               onChangeText={setGoldPrice}
+              placeholder={isArabic ? 'أدخل سعر الغرام' : 'Enter the price per gram'}
+              placeholderTextColor={theme.colors.masaGray}
               style={styles.input}
               value={goldPrice}
             />
+            {invalidInput ? (
+              <Text style={styles.inputError}>
+                {isArabic
+                  ? 'أدخل وزناً وسعراً صحيحين، مثل 10.5'
+                  : 'Enter a valid weight and price, such as 10.5'}
+              </Text>
+            ) : null}
             <MasaButton label={isArabic ? 'احسب الزكاة' : 'Calculate Zakat'} onPress={calculate} />
           </MasaCard>
           {result ? (
@@ -154,6 +169,7 @@ export function ZakatCalculatorScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: { backgroundColor: theme.colors.background, flex: 1 },
   card: { marginBottom: 16, marginTop: -24 },
+  inputError: { color: '#991b1b', fontSize: 14, marginBottom: 12 },
   label: { color: theme.colors.primary, fontSize: 14, fontWeight: '600', marginBottom: 8, marginTop: 8 },
   input: {
     borderColor: theme.colors.border,

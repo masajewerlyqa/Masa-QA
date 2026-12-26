@@ -1,11 +1,17 @@
 import { getSupabase } from './client';
 import { resolveSiteUrl } from '../config/env';
+import { t } from '../i18n';
+import { useSettingsStore } from '../stores/settingsStore';
 
 export type SiteFetchResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string; status?: number };
 
 const DEFAULT_TIMEOUT_MS = 25_000;
+
+function connectionErrorMessage(): string {
+  return t(useSettingsStore.getState().language, 'common.connectionError');
+}
 
 /** True when a request moved between the apex and `www` hosts of the same HTTPS site. */
 function isWwwRedirect(requestedUrl: string, finalUrl: string): boolean {
@@ -47,8 +53,7 @@ export async function siteFetchJson<T>(
   if (!base) {
     return {
       ok: false,
-      error:
-        'Site URL is not configured. Set EXPO_PUBLIC_SITE_URL in masa-mobile/.env to your running Next.js app or production domain.',
+      error: connectionErrorMessage(),
     };
   }
 
@@ -73,7 +78,7 @@ export async function siteFetchJson<T>(
     } catch {
       return {
         ok: false,
-        error: `Invalid response from server (${res.status}).`,
+        error: connectionErrorMessage(),
         status: res.status,
       };
     }
@@ -82,7 +87,7 @@ export async function siteFetchJson<T>(
       const errBody = json as { error?: string; message?: string };
       return {
         ok: false,
-        error: errBody?.error ?? errBody?.message ?? `Request failed (${res.status}).`,
+        error: errBody?.error ?? errBody?.message ?? connectionErrorMessage(),
         status: res.status,
       };
     }
@@ -90,13 +95,10 @@ export async function siteFetchJson<T>(
     return { ok: true, data: json as T };
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') {
-      return { ok: false, error: 'Request timed out. Check your connection and try again.' };
+      return { ok: false, error: connectionErrorMessage() };
     }
-    const msg = e instanceof Error ? e.message : 'Network request failed.';
-    return {
-      ok: false,
-      error: `${msg} Ensure EXPO_PUBLIC_SITE_URL points to a reachable host (not localhost on a physical device unless using your LAN IP).`,
-    };
+    console.error('[siteApi] request failed:', path, e);
+    return { ok: false, error: connectionErrorMessage() };
   } finally {
     clearTimeout(timeout);
   }

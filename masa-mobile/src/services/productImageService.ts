@@ -17,7 +17,9 @@ function sanitizeFileName(name: string): string {
   return name.replace(/[^a-zA-Z0-9.-]/g, '_').slice(0, 100) || 'image.jpg';
 }
 
-export async function pickProductImages(): Promise<{ uri: string; name: string }[]> {
+export type PickedImage = { uri: string; name: string; mimeType?: string };
+
+export async function pickProductImages(): Promise<PickedImage[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsMultipleSelection: true,
@@ -28,6 +30,7 @@ export async function pickProductImages(): Promise<{ uri: string; name: string }
   return result.assets.map((asset, i) => ({
     uri: asset.uri,
     name: asset.fileName ?? `product-${Date.now()}-${i}.jpg`,
+    mimeType: asset.mimeType,
   }));
 }
 
@@ -40,18 +43,17 @@ export async function pickProductImages(): Promise<{ uri: string; name: string }
  */
 export async function uploadProductImage(
   storeId: string,
-  asset: { uri: string; name: string },
+  asset: PickedImage,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   try {
     const response = await fetch(asset.uri);
-    const blob = await response.blob();
-    const arrayBuffer = await blob.arrayBuffer();
+    const arrayBuffer = await response.arrayBuffer();
     const ext = asset.name.split('.').pop() || 'jpg';
     const path = `${storeId}/${Date.now()}-${sanitizeFileName(asset.name.replace(/\.[^.]+$/, ''))}.${ext}`;
 
     const { error } = await getSupabase()
       .storage.from(BUCKET)
-      .upload(path, arrayBuffer, { contentType: blob.type || 'image/jpeg', upsert: false });
+      .upload(path, arrayBuffer, { contentType: asset.mimeType ?? 'image/jpeg', upsert: false });
 
     if (error) return { ok: false, error: error.message };
 

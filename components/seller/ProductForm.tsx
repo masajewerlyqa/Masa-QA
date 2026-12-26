@@ -172,7 +172,7 @@ export function ProductForm(props: ProductFormProps | ProductFormEditProps) {
     if (!parsed.success) {
       const flat = parsed.error.flatten().fieldErrors;
       setFieldErrors(flat as Partial<Record<keyof ProductFormValues, string>>);
-      setError(parsed.error.message);
+      setError(Object.values(flat).flat()[0] ?? parsed.error.message);
       return;
     }
 

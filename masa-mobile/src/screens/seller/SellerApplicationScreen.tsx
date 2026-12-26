@@ -24,6 +24,7 @@ import { textStyle } from '../../constants/typography';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../hooks/useAuth';
 import { goSellerApplicationSuccess, goSellerPlans } from '../../lib/sellerNavigation';
+import { goHome } from '../../navigation/routes';
 import type { RootStackParamList } from '../../navigation/types';
 import {
   finalizeSellerApplication,
@@ -31,6 +32,7 @@ import {
   getSellerApplication,
   pickLicenseFile,
   pickLogoImage,
+  type PickedFile,
 } from '../../services/sellerApplicationService';
 import { sellerApplicationFormSchema } from '../../lib/validations/sellerApplication';
 
@@ -56,8 +58,8 @@ export function SellerApplicationScreen(): React.JSX.Element {
   const [facebook, setFacebook] = useState('');
   const [instagram, setInstagram] = useState('');
   const [linkedin, setLinkedin] = useState('');
-  const [logoName, setLogoName] = useState<string | null>(null);
-  const [licenseName, setLicenseName] = useState<string | null>(null);
+  const [logo, setLogo] = useState<PickedFile | null>(null);
+  const [license, setLicense] = useState<PickedFile | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -103,7 +105,6 @@ export function SellerApplicationScreen(): React.JSX.Element {
       return;
     }
 
-    const license = await pickLicenseFile();
     if (!license) {
       setError(
         isArabic
@@ -115,7 +116,6 @@ export function SellerApplicationScreen(): React.JSX.Element {
 
     setSubmitting(true);
     try {
-      const logo = await pickLogoImage();
       const result = await finalizeSellerApplication(parsed.data, license, logo);
       if (!result.ok) {
         if (result.code === 'SELECT_PLAN_FIRST') {
@@ -184,7 +184,7 @@ export function SellerApplicationScreen(): React.JSX.Element {
             ) : null}
             <MasaButton
               label={isArabic ? 'العودة للرئيسية' : 'Back to home'}
-              onPress={() => goSellerPlans()}
+              onPress={() => goHome()}
               variant="outline"
             />
           </MasaCard>
@@ -264,19 +264,19 @@ export function SellerApplicationScreen(): React.JSX.Element {
           </Field>
 
           <MasaButton
-            label={logoName ?? (isArabic ? 'رفع الشعار (اختياري)' : 'Upload logo (optional)')}
+            label={logo?.name ?? (isArabic ? 'رفع الشعار (اختياري)' : 'Upload logo (optional)')}
             onPress={() => {
-              void pickLogoImage().then((f) => f && setLogoName(f.name));
+              void pickLogoImage().then((f) => f && setLogo(f));
             }}
             variant="outline"
           />
           <MasaButton
             label={
-              licenseName ??
+              license?.name ??
               (isArabic ? 'رفع الرخصة / الشهادة *' : 'Upload license / certificate *')
             }
             onPress={() => {
-              void pickLicenseFile().then((f) => f && setLicenseName(f.name));
+              void pickLicenseFile().then((f) => f && setLicense(f));
             }}
             variant="outline"
           />

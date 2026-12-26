@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Star } from 'lucide-react-native';
 
-import { MasaButton } from '../../components/MasaButton';
 import { MasaCard } from '../../components/MasaCard';
 import { ScreenBackButton } from '../../components/ScreenBackButton';
 import { SiteShell } from '../../components/layout/SiteShell';
@@ -15,18 +14,15 @@ import {
   getSellerStoreForUser,
   type SellerReviewRow,
 } from '../../services/sellerDashboardService';
-import { updateSellerReviewStatus } from '../../services/sellerWriteService';
 
-/** Mirrors web `app/seller/reviews`: pending queue + approved/rejected history. */
+/** Mirrors web `app/seller/reviews`: reviews waiting for MASA's team, then the reviewed ones. */
 export function SellerReviewsScreen(): React.JSX.Element {
   const { t, isArabic } = useSettings();
   const luxury = fontFamily(isArabic, 'luxury');
 
-  const [storeId, setStoreId] = useState<string | null>(null);
   const [reviews, setReviews] = useState<SellerReviewRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -35,7 +31,6 @@ export function SellerReviewsScreen(): React.JSX.Element {
       setError(storeResult.ok ? t('seller.reviews.noStoreYet') : storeResult.error);
       return;
     }
-    setStoreId(storeResult.store.id);
     setReviews(await getSellerReviews(storeResult.store.id));
     setError(null);
   }, [t]);
@@ -56,19 +51,6 @@ export function SellerReviewsScreen(): React.JSX.Element {
     await load();
     setRefreshing(false);
   }, [load]);
-
-  const respond = async (reviewId: string, status: 'approved' | 'rejected'): Promise<void> => {
-    setBusyId(reviewId);
-    const result = await updateSellerReviewStatus(reviewId, status);
-    setBusyId(null);
-    if (!result.ok) {
-      setError(
-        status === 'approved' ? t('seller.reviews.failedApprove') : t('seller.reviews.failedReject'),
-      );
-      return;
-    }
-    await load();
-  };
 
   const pending = reviews.filter((r) => r.status === 'pending');
   const decided = reviews.filter((r) => r.status !== 'pending');
@@ -106,21 +88,6 @@ export function SellerReviewsScreen(): React.JSX.Element {
             {pending.map((r) => (
               <MasaCard key={r.id} style={styles.reviewCard}>
                 <ReviewBody r={r} t={t} isArabic={isArabic} />
-                <View style={styles.actionRow}>
-                  <MasaButton
-                    disabled={busyId === r.id}
-                    label={t('seller.reviews.approve')}
-                    onPress={() => void respond(r.id, 'approved')}
-                    style={styles.actionBtn}
-                  />
-                  <MasaButton
-                    disabled={busyId === r.id}
-                    label={t('seller.reviews.reject')}
-                    onPress={() => void respond(r.id, 'rejected')}
-                    style={styles.actionBtn}
-                    variant="outline"
-                  />
-                </View>
               </MasaCard>
             ))}
           </View>
@@ -181,8 +148,6 @@ function ReviewBody({
 }
 
 const styles = StyleSheet.create({
-  actionBtn: { flex: 1 },
-  actionRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
   content: {
     gap: 16,
     paddingBottom: MOBILE_SCROLL_BOTTOM_PADDING,

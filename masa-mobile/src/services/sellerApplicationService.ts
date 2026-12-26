@@ -107,8 +107,7 @@ async function uploadFromUri(
   contentType: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const response = await fetch(uri);
-  const blob = await response.blob();
-  const arrayBuffer = await blob.arrayBuffer();
+  const arrayBuffer = await response.arrayBuffer();
 
   const { error } = await getSupabase().storage.from(bucket).upload(path, arrayBuffer, {
     contentType,
@@ -125,7 +124,9 @@ function sanitizeFileName(name: string): string {
   return name.replace(/[^a-zA-Z0-9.-]/g, '_').slice(0, 100) || 'file';
 }
 
-export async function pickLogoImage(): Promise<{ uri: string; name: string } | null> {
+export type PickedFile = { uri: string; name: string; mimeType: string };
+
+export async function pickLogoImage(): Promise<PickedFile | null> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     quality: 0.85,
@@ -135,14 +136,11 @@ export async function pickLogoImage(): Promise<{ uri: string; name: string } | n
   return {
     uri: asset.uri,
     name: asset.fileName ?? `logo-${Date.now()}.jpg`,
+    mimeType: asset.mimeType ?? 'image/jpeg',
   };
 }
 
-export async function pickLicenseFile(): Promise<{
-  uri: string;
-  name: string;
-  mimeType: string;
-} | null> {
+export async function pickLicenseFile(): Promise<PickedFile | null> {
   const result = await DocumentPicker.getDocumentAsync({
     type: ['application/pdf', 'image/*'],
     copyToCacheDirectory: true,
@@ -158,8 +156,8 @@ export async function pickLicenseFile(): Promise<{
 
 export async function finalizeSellerApplication(
   form: SellerApplicationFormValues,
-  license: { uri: string; name: string; mimeType: string },
-  logo: { uri: string; name: string } | null,
+  license: PickedFile,
+  logo: PickedFile | null,
 ): Promise<
   | { ok: true; planId: SellerPlanId }
   | { ok: false; error: string; code?: 'SELECT_PLAN_FIRST' | 'NOT_SIGNED_IN' }
@@ -209,7 +207,7 @@ export async function finalizeSellerApplication(
       BUCKET_LOGOS,
       logoPathName,
       logo.uri,
-      'image/jpeg',
+      logo.mimeType,
     );
     if (!logoUpload.ok) {
       return { ok: false, error: `Logo upload failed: ${logoUpload.error}` };
