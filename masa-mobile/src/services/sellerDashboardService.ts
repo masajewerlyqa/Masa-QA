@@ -1,3 +1,4 @@
+import { getLivePrices } from './livePriceService';
 import { getSupabase } from '../api/client';
 import { sitePostJsonAuthed } from '../api/siteApi';
 
@@ -78,6 +79,7 @@ export async function getSellerProducts(storeId: string, limit = 20): Promise<Se
     .from('products')
     .select('id, name, price, stock_quantity, status')
     .eq('store_id', storeId)
+    .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(limit);
 
@@ -86,10 +88,11 @@ export async function getSellerProducts(storeId: string, limit = 20): Promise<Se
     return [];
   }
 
+  const livePrices = await getLivePrices((data ?? []).map((p) => p.id as string));
   return (data ?? []).map((p) => ({
     id: p.id as string,
     name: p.name as string,
-    price: Number(p.price),
+    price: livePrices[p.id as string]?.price ?? Number(p.price),
     stockQuantity: Number(p.stock_quantity),
     status: p.status as string,
   }));

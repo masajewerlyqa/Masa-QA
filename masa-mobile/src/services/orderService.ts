@@ -35,12 +35,15 @@ export async function placeOrder(args: {
   paymentMethod: DeliveryPaymentMethod;
   shipping: OrderShippingPayload;
   promoCode?: string;
+  /** Subtotal in USD shown at checkout; the server refuses the order if prices moved. */
+  expectedSubtotal: number;
 }): Promise<PlaceOrderResponse> {
   const result = await sitePostJsonAuthed<{ ok: boolean; orderId?: string; error?: string }>(
     '/api/orders/create',
     {
       paymentMethod: args.paymentMethod,
       promoCode: args.promoCode,
+      expectedSubtotal: args.expectedSubtotal,
       shipping: args.shipping,
     },
   );

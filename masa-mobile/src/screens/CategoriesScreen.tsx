@@ -28,7 +28,7 @@ import {
   searchProducts,
 } from '../services/productService';
 import { Category, Product } from '../types/catalog';
-import { parseUsdPrice } from '../utils/currency';
+import { convertToUsd, parseUsdPrice } from '../utils/currency';
 
 const PAGE_SIZE = 12;
 const sortOrder = [
@@ -105,8 +105,8 @@ export function CategoriesScreen(): React.JSX.Element {
       list = list.filter((item) => item.inStock !== false);
     }
 
-    const min = parseUsdPrice(minPrice);
-    const max = parseUsdPrice(maxPrice);
+    const min = convertToUsd(parseUsdPrice(minPrice), currency);
+    const max = convertToUsd(parseUsdPrice(maxPrice), currency);
     if (min > 0) {
       list = list.filter((item) => (item.priceUsd ?? parseUsdPrice(item.price)) >= min);
     }
@@ -124,8 +124,6 @@ export function CategoriesScreen(): React.JSX.Element {
         (a, b) =>
           (b.priceUsd ?? parseUsdPrice(b.price)) - (a.priceUsd ?? parseUsdPrice(a.price)),
       );
-    } else if (sortBy === 'Newest First') {
-      list = [...list].reverse();
     }
 
     return list;
@@ -134,6 +132,7 @@ export function CategoriesScreen(): React.JSX.Element {
     categories,
     inStockOnly,
     maxPrice,
+    currency,
     minPrice,
     onSaleOnly,
     products,

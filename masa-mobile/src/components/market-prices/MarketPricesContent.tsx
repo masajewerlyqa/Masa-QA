@@ -55,17 +55,13 @@ function KpiTrend({ changePercent, todayLabel }: { changePercent: number; todayL
 type MarketPricesContentProps = {
   data: AllMarketData | null;
   loading: boolean;
-  error?: string | null;
   onRetry?: () => void;
-  source?: 'api' | 'gold-prices' | 'fallback';
 };
 
 export function MarketPricesContent({
   data,
   loading,
-  error,
   onRetry,
-  source,
 }: MarketPricesContentProps): React.JSX.Element {
   const { t, isArabic, currency } = useSettings();
   const displayCurrency = currency === 'QAR' ? 'QAR' : 'USD';
@@ -115,7 +111,7 @@ export function MarketPricesContent({
   if (!data) {
     return (
       <View style={styles.loader}>
-        <Text style={[textStyle(isArabic, 'body'), styles.errorText]}>{error ?? t('common.somethingWentWrong')}</Text>
+        <Text style={[textStyle(isArabic, 'body'), styles.errorText]}>{t('common.somethingWentWrong')}</Text>
         {onRetry ? (
           <MasaButton
             label={isArabic ? 'حاول مرة أخرى' : 'Try again'}
@@ -137,11 +133,6 @@ export function MarketPricesContent({
 
   return (
     <View>
-      {error ? (
-        <View style={styles.warningBanner}>
-          <Text style={[textStyle(isArabic, 'caption'), styles.warningText]}>{error}</Text>
-        </View>
-      ) : null}
       <View style={styles.hero}>
         <Text style={[styles.heroTitle, { fontFamily: luxury }]}>{t('tools.market.heroTitle')}</Text>
         <Text style={[textStyle(isArabic, 'body'), styles.heroSub]}>{t('tools.market.heroSubtitle')}</Text>
@@ -376,14 +367,6 @@ const styles = StyleSheet.create({
   loader: { alignItems: 'center', gap: 16, paddingHorizontal: MOBILE_CONTENT_PADDING_X, paddingVertical: 48 },
   errorText: { color: theme.colors.primary, textAlign: 'center' },
   retryBtn: { marginTop: 8 },
-  warningBanner: {
-    backgroundColor: 'rgba(251, 191, 36, 0.2)',
-    borderBottomColor: 'rgba(251, 191, 36, 0.5)',
-    borderBottomWidth: 1,
-    paddingHorizontal: MOBILE_CONTENT_PADDING_X,
-    paddingVertical: 10,
-  },
-  warningText: { color: theme.colors.masaDark, textAlign: 'center' },
   hero: {
     alignItems: 'center',
     paddingHorizontal: MOBILE_CONTENT_PADDING_X,

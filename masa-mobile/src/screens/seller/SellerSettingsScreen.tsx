@@ -26,6 +26,7 @@ export function SellerSettingsScreen(): React.JSX.Element {
   const [website, setWebsite] = useState('');
   const [instagram, setInstagram] = useState('');
   const [facebook, setFacebook] = useState('');
+  const [linkedin, setLinkedin] = useState('');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
   const [latitude, setLatitude] = useState<number | null>(null);
@@ -55,6 +56,7 @@ export function SellerSettingsScreen(): React.JSX.Element {
         setWebsite(full.socialLinks?.website ?? '');
         setInstagram(full.socialLinks?.instagram ?? '');
         setFacebook(full.socialLinks?.facebook ?? '');
+        setLinkedin(full.socialLinks?.linkedin ?? '');
         setLogoUrl(full.logoUrl);
         setBannerUrl(full.bannerUrl);
         setLatitude(full.latitude);
@@ -82,7 +84,7 @@ export function SellerSettingsScreen(): React.JSX.Element {
       website,
       facebook,
       instagram,
-      linkedin: '',
+      linkedin,
       latitude,
       longitude,
     });

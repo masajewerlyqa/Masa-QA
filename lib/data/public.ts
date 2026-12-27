@@ -540,6 +540,31 @@ export async function getPublicProductById(id: string): Promise<Product | null> 
   return mapProductRow(data as ProductRow, language, marketSnapshot);
 }
 
+export type LiveProductPrice = { price: number; originalPrice: number | null };
+
+/** Customer-facing prices by product id. Null when the lookup itself failed. */
+export async function getLiveProductPrices(
+  ids: string[]
+): Promise<Record<string, LiveProductPrice> | null> {
+  const supabase = await createClient();
+  const [marketSnapshot, { data, error }] = await Promise.all([
+    getPricingMarketSnapshot(),
+    supabase
+      .from("products")
+      .select(
+        "id, store_id, name, slug, description, price, compare_at_price, category, metal_type, gold_karat, weight, craftsmanship_margin, created_at, updated_at, stock_quantity, status, discount_type, discount_value, discount_start_at, discount_end_at, discount_active, product_images(url, sort_order)"
+      )
+      .in("id", ids),
+  ]);
+  if (error || !data) return null;
+  return Object.fromEntries(
+    data.map((row) => {
+      const product = mapProductRow(row as ProductRow, "en", marketSnapshot);
+      return [product.id, { price: product.price, originalPrice: product.originalPrice ?? null }];
+    })
+  );
+}
+
 /** Related products: same store or same category, excluding current product. Used on product detail for "You may also like". */
 export async function getRelatedProducts(
   productId: string,

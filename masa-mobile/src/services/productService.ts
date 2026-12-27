@@ -1,4 +1,5 @@
 import { Category, Product } from '../types/catalog';
+import { getLivePrices, type LivePrice } from './livePriceService';
 import { supabase } from './supabase';
 
 export const PRODUCT_SELECT = `
@@ -12,8 +13,6 @@ export const PRODUCT_SELECT = `
   metal_type,
   stock_quantity,
   created_at,
-  discount_type,
-  discount_value,
   discount_active,
   stores!inner(name, status),
   product_images(url, sort_order)
@@ -30,8 +29,6 @@ export type ProductRow = {
   metal_type: string | null;
   stock_quantity: number | null;
   created_at: string;
-  discount_type: 'percentage' | 'fixed' | null;
-  discount_value: number | null;
   discount_active: boolean | null;
   stores: { name: string; status: string }[] | { name: string; status: string } | null;
   product_images: { url: string; sort_order: number }[] | null;
@@ -41,7 +38,13 @@ function formatUsd(value: number): string {
   return `$${Math.round(value)}`;
 }
 
-export function mapProduct(row: ProductRow): Product {
+/** Maps rows and gives each one its current price from the server. */
+export async function mapProducts(rows: ProductRow[]): Promise<Product[]> {
+  const prices = await getLivePrices(rows.map((row) => row.id));
+  return rows.map((row) => mapProduct(row, prices[row.id]));
+}
+
+function mapProduct(row: ProductRow, live: LivePrice | undefined): Product {
   const images = [...(row.product_images ?? [])].sort(
     (a, b) => a.sort_order - b.sort_order,
   );
@@ -49,31 +52,17 @@ export function mapProduct(row: ProductRow): Product {
     images[0]?.url ??
     'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800';
   const store = Array.isArray(row.stores) ? row.stores[0] : row.stores;
-  const basePrice = Number(row.price ?? 0);
   const stock = Number(row.stock_quantity ?? 0);
 
-  let finalPrice = basePrice;
+  const finalPrice = live?.price ?? Number(row.price ?? 0);
+  const comparePrice = live ? live.originalPrice : row.compare_at_price;
+
   let originalPrice: string | undefined;
   let discountLabel: string | undefined;
-
-  if (
-    row.discount_active &&
-    row.discount_type &&
-    typeof row.discount_value === 'number' &&
-    row.discount_value > 0
-  ) {
-    if (row.discount_type === 'percentage') {
-      finalPrice = basePrice * (1 - row.discount_value / 100);
-      discountLabel = `-${Math.round(row.discount_value)}%`;
-    } else {
-      finalPrice = Math.max(0, basePrice - row.discount_value);
-      discountLabel = `-$${Math.round(row.discount_value)}`;
-    }
-    originalPrice = formatUsd(basePrice);
-  } else if (typeof row.compare_at_price === 'number' && row.compare_at_price > basePrice) {
-    const pct = Math.round(((row.compare_at_price - basePrice) / row.compare_at_price) * 100);
+  if (typeof comparePrice === 'number' && comparePrice > finalPrice) {
+    const pct = Math.round(((comparePrice - finalPrice) / comparePrice) * 100);
     discountLabel = pct > 0 ? `-${pct}%` : undefined;
-    originalPrice = formatUsd(row.compare_at_price);
+    originalPrice = formatUsd(comparePrice);
   }
 
   const createdMs = new Date(row.created_at).getTime();
@@ -89,6 +78,7 @@ export function mapProduct(row: ProductRow): Product {
     images: images.map((item) => item.url),
     price: formatUsd(finalPrice),
     priceUsd: finalPrice,
+    hasLivePrice: live !== undefined,
     originalPrice,
     discountLabel,
     isFeatured: Boolean(row.discount_active),
@@ -109,7 +99,7 @@ export async function getHomeProducts(limit = 8): Promise<Product[]> {
     .limit(limit);
 
   if (error || !data) return [];
-  return (data as ProductRow[]).map(mapProduct);
+  return mapProducts(data as ProductRow[]);
 }
 
 export async function getDiscountedProducts(limit = 10): Promise<Product[]> {
@@ -122,7 +112,8 @@ export async function getDiscountedProducts(limit = 10): Promise<Product[]> {
     .limit(limit);
 
   if (error || !data) return [];
-  return (data as ProductRow[]).map(mapProduct);
+  // An offer whose dates have passed is still flagged active, but has no discount.
+  return (await mapProducts(data as ProductRow[])).filter((item) => item.discountLabel);
 }
 
 /**
@@ -144,7 +135,7 @@ export async function getBestSellerProducts(limit = 10): Promise<Product[]> {
     .eq('stores.status', 'approved');
 
   if (error || !data) return [];
-  const byId = new Map((data as ProductRow[]).map((row) => [row.id, mapProduct(row)]));
+  const byId = new Map((await mapProducts(data as ProductRow[])).map((item) => [item.id, item]));
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
@@ -177,7 +168,7 @@ export async function getDiscoverProductsResult(
     .limit(limit);
 
   if (error || !data) return { products: [], failed: true };
-  return { products: (data as ProductRow[]).map(mapProduct), failed: false };
+  return { products: await mapProducts(data as ProductRow[]), failed: false };
 }
 
 export async function getDiscoverProducts(limit = 24): Promise<Product[]> {
@@ -221,7 +212,7 @@ export async function searchProducts(query: string, limit = 60): Promise<Product
     .limit(limit);
 
   if (error || !data) return [];
-  return (data as ProductRow[]).map(mapProduct);
+  return mapProducts(data as ProductRow[]);
 }
 
 /** Related products: same store or same category, excluding current product. Used on product details for "You may also like". */
@@ -241,7 +232,7 @@ export async function getRelatedProducts(
     .limit(limit);
 
   if (error || !data) return [];
-  return (data as ProductRow[]).map(mapProduct);
+  return mapProducts(data as ProductRow[]);
 }
 
 /** All products for a store's public profile page. Mirrors web `getPublicProductsByStore`. */
@@ -254,7 +245,7 @@ export async function getProductsByStore(storeId: string, limit = 60): Promise<P
     .limit(limit);
 
   if (error || !data) return [];
-  return (data as ProductRow[]).map(mapProduct);
+  return mapProducts(data as ProductRow[]);
 }
 
 export async function getProductById(productId: string): Promise<Product | null> {
@@ -266,5 +257,6 @@ export async function getProductById(productId: string): Promise<Product | null>
     .maybeSingle();
 
   if (error || !data) return null;
-  return mapProduct(data as ProductRow);
+  const [product] = await mapProducts([data as ProductRow]);
+  return product ?? null;
 }

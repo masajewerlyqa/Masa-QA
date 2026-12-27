@@ -1,7 +1,7 @@
 import { Product } from '../types/catalog';
 import { ServiceResult } from '../types/service';
 import { supabase } from './supabase';
-import { mapProduct, ProductRow, PRODUCT_SELECT } from './productService';
+import { mapProducts, ProductRow, PRODUCT_SELECT } from './productService';
 
 async function getOrCreateWishlist(userId: string): Promise<string | null> {
   const { data: existing } = await supabase
@@ -103,9 +103,11 @@ export async function getWishlistProducts(): Promise<Product[]> {
 
   type Row = { product_id: string; product: ProductRow | null };
 
-  return (data as unknown as Row[])
-    .filter((item): item is Row & { product: ProductRow } => item.product !== null)
-    .map((item) => mapProduct(item.product));
+  return mapProducts(
+    (data as unknown as Row[])
+      .map((item) => item.product)
+      .filter((product): product is ProductRow => product !== null),
+  );
 }
 
 export async function addToWishlist(productId: string): Promise<ServiceResult> {

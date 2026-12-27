@@ -21,20 +21,27 @@ type CartState = {
   removeItem: (productId: string) => Promise<ServiceResult>;
 };
 
+// Bumped by every change, so a slow refresh cannot put older items back.
+let cartVersion = 0;
+
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   count: 0,
   isLoading: false,
 
-  reset: () => set({ items: [], count: 0, isLoading: false }),
+  reset: () => {
+    cartVersion += 1;
+    set({ items: [], count: 0, isLoading: false });
+  },
 
   refresh: async () => {
+    const version = ++cartVersion;
     set({ isLoading: true });
     try {
       const [items, count] = await Promise.all([getCartWithProducts(), getCartCount()]);
-      set({ items, count, isLoading: false });
+      if (version === cartVersion) set({ items, count, isLoading: false });
     } catch {
-      set({ items: [], count: 0, isLoading: false });
+      if (version === cartVersion) set({ items: [], count: 0, isLoading: false });
     }
   },
 
@@ -60,6 +67,8 @@ export const useCartStore = create<CartState>((set, get) => ({
       return get().removeItem(productId);
     }
 
+    cartVersion += 1;
+    set({ isLoading: false });
     if (item) {
       const diff = quantity - item.quantity;
       set({
@@ -82,7 +91,9 @@ export const useCartStore = create<CartState>((set, get) => ({
     const prevCount = get().count;
     const removed = prevItems.find((i) => i.productId === productId);
 
+    cartVersion += 1;
     set({
+      isLoading: false,
       items: prevItems.filter((i) => i.productId !== productId),
       count: Math.max(0, prevCount - (removed?.quantity ?? 0)),
     });

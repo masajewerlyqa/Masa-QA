@@ -145,6 +145,21 @@ export async function createOrder(
     };
   }
 
+  const unpriced = cartWithProducts.find((item) => !(item.product.price > 0));
+  if (unpriced) {
+    return { ok: false, error: `${unpriced.product.title} has no price yet and cannot be ordered.` };
+  }
+
+  // Prices follow the live market. Small movements are fine, but never charge a
+  // noticeably different amount from the one the customer agreed to.
+  const expectedSubtotalRaw = formData.get("expected_subtotal");
+  if (expectedSubtotalRaw != null) {
+    const difference = Math.abs(subtotal - Number(expectedSubtotalRaw));
+    if (!(difference <= Math.max(1, subtotal * 0.01))) {
+      return { ok: false, error: "PRICE_CHANGED" };
+    }
+  }
+
   let discountAmount = 0;
   let appliedPromoCode: string | null = null;
   let appliedPromoId: string | null = null;

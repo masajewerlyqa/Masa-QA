@@ -16,6 +16,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import { goSellerDashboard } from '../../navigation/routes';
 import { pickProductImages, uploadProductImage } from '../../services/productImageService';
 import { getSellerStoreForUser } from '../../services/sellerDashboardService';
+import { parseDecimal } from '../../utils/currency';
 import {
   createSellerProduct,
   deleteSellerProduct,
@@ -53,6 +54,18 @@ const STATUS_LABELS: Record<string, { en: string; ar: string }> = {
   archived: { en: 'Archived', ar: 'مؤرشف' },
   out_of_stock: { en: 'Out of stock', ar: 'نفدت الكمية' },
 };
+
+/** Metals whose price follows the live market (same list as lib/validations/product.ts on the website). */
+const MARKET_PRICED_METALS = new Set([
+  'gold',
+  'ذهب',
+  'silver',
+  'فضة',
+  'diamond',
+  'diamonds',
+  'الماس',
+  'ألماس',
+]);
 
 type ImageItem = { url: string; localUri?: string };
 
@@ -148,6 +161,14 @@ export function SellerProductFormScreen(): React.JSX.Element {
     if ((metal === 'gold' || metal === 'ذهب') && !goldKarat.trim()) {
       return isArabic ? 'عيار الذهب مطلوب للمنتجات الذهبية.' : 'Gold karat is required for gold products.';
     }
+    if ([weight, craftsmanshipMargin, stockQuantity].some((v) => v.trim() && Number.isNaN(parseDecimal(v)))) {
+      return isArabic ? 'أدخل أرقاماً صحيحة للوزن والهامش والمخزون.' : 'Enter valid numbers for weight, margin and stock.';
+    }
+    if (MARKET_PRICED_METALS.has(metal) && !(parseDecimal(weight) > 0)) {
+      return isArabic
+        ? 'الوزن مطلوب لأن السعر يُحسب من سعر السوق المباشر.'
+        : 'Weight is required because the price is calculated from the live market price.';
+    }
     return null;
   };
 
@@ -166,9 +187,9 @@ export function SellerProductFormScreen(): React.JSX.Element {
       category,
       metal_type: metalType.trim(),
       gold_karat: goldKarat.trim() || undefined,
-      weight: weight.trim() ? Number(weight) : null,
-      craftsmanship_margin: craftsmanshipMargin.trim() ? Number(craftsmanshipMargin) : null,
-      stock_quantity: Number(stockQuantity) || 0,
+      weight: weight.trim() ? parseDecimal(weight) : null,
+      craftsmanship_margin: craftsmanshipMargin.trim() ? parseDecimal(craftsmanshipMargin) : null,
+      stock_quantity: Math.trunc(parseDecimal(stockQuantity)) || 0,
       status,
     };
     const imageUrls = images.map((i) => i.url);

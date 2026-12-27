@@ -5,7 +5,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
 import { getSupabase } from '../api/client';
-import { resolveSiteUrl } from '../config/env';
 import {
   CUSTOMER_TERMS_VERSION,
   MERCHANT_TERMS_VERSION,
@@ -29,10 +28,7 @@ import {
   resolveProfileRole,
   waitForUserProfile,
 } from './profileAuthService';
-import {
-  consumePreRegistrationSellerPlan,
-  getPreRegistrationSellerPlan,
-} from './pendingSellerPlanStorage';
+import { getPreRegistrationSellerPlan } from './pendingSellerPlanStorage';
 import type { SellerPlanId } from '../constants/sellerPlans';
 
 const PENDING_OAUTH_INTENT_KEY = 'masa-pending-oauth-intent';
@@ -240,10 +236,16 @@ export async function signUpWithEmail(
     };
   }
 
-  const sessionMissing = !data.session;
-  if (intent === 'seller' && data.user) {
-    await consumePreRegistrationSellerPlan();
+  // Supabase hides an existing account behind a success with no identities, and sends no code.
+  if (data.user && data.user.identities?.length === 0) {
+    return {
+      user: null,
+      error: toAuthError('User already registered'),
+      message: normalizeAuthError('User already registered', language),
+    };
   }
+
+  const sessionMissing = !data.session;
   return {
     user: data.user,
     error: null,
@@ -264,49 +266,25 @@ export async function refreshAuthSession(): Promise<void> {
   useAuthStore.getState().setSession(data.session);
 }
 
-/**
- * Password reset request, mirroring web `requestPasswordReset`
- * (app/(site)/forgot-password/actions.ts). Mobile had no reset entry point at
- * all before this, so "forgot password" was simply unreachable in the app.
- *
- * `redirectTo` points at the website rather than a `masa://` deep link on
- * purpose: the recovery link is opened from an email client and the web
- * `/auth/update-password` page already implements the full reset form, so
- * there is no native screen to hand off to.
- *
- * Delivery itself is Supabase Auth's SMTP, not this app. If Supabase has no
- * working sender configured this returns Supabase's "Error sending recovery
- * email", which `normalizeAuthError` maps to the user-facing message.
- */
-export async function requestPasswordReset(
+/** Confirms a new account with the 6-digit code from the sign-up email, which also signs in. */
+export async function verifySignUpCode(email: string, code: string): Promise<User | null> {
+  const { data, error } = await getSupabase().auth.verifyOtp({
+    email: email.trim().toLowerCase(),
+    token: code.trim(),
+    type: 'signup',
+  });
+  return error || !data.session ? null : data.user;
+}
+
+export async function resendSignUpCode(
   email: string,
   language: AuthLanguage,
-): Promise<{ ok: boolean; message: string }> {
-  const trimmed = email.trim().toLowerCase();
-  if (!trimmed || !trimmed.includes('@')) {
-    return {
-      ok: false,
-      message: language === 'ar' ? 'أدخل بريداً إلكترونياً صحيحاً.' : 'Enter a valid email address.',
-    };
-  }
-
-  const redirectTo = `${resolveSiteUrl()}/auth/callback?next=${encodeURIComponent(
-    '/auth/update-password',
-  )}`;
-
-  const { error } = await getSupabase().auth.resetPasswordForEmail(trimmed, { redirectTo });
-
-  if (error) {
-    return { ok: false, message: normalizeAuthError(error.message, language) };
-  }
-
-  return {
-    ok: true,
-    message:
-      language === 'ar'
-        ? 'إذا كان هناك حساب بهذا البريد، فقد أرسلنا رابطاً لإعادة تعيين كلمة المرور.'
-        : 'If an account exists for that email, we sent a password reset link.',
-  };
+): Promise<{ ok: boolean; message?: string }> {
+  const { error } = await getSupabase().auth.resend({
+    type: 'signup',
+    email: email.trim().toLowerCase(),
+  });
+  return error ? { ok: false, message: normalizeAuthError(error.message, language) } : { ok: true };
 }
 
 export async function createSessionFromCallbackUrl(
@@ -335,8 +313,8 @@ async function performSessionFromCallbackUrl(
       error: toAuthError(msg),
       message: isWebsite
         ? language === 'ar'
-          ? 'تم فتح موقع ماسا بدلاً من التطبيق. أضف masa://auth/callback في إعدادات Supabase ثم أعد المحاولة.'
-          : 'Sign-in opened the website instead of the app. Add masa://auth/callback to Supabase redirect URLs, then try again.'
+          ? 'تعذر إكمال تسجيل الدخول. حاول مرة أخرى.'
+          : 'Could not complete sign-in. Please try again.'
         : normalizeAuthError(msg, language),
     };
   }
@@ -441,8 +419,8 @@ export async function signInWithOAuth(
       error: toAuthError('No OAuth URL'),
       message:
         language === 'ar'
-          ? 'تعذر بدء تسجيل الدخول. تحقق من إعدادات Google في Supabase.'
-          : 'Could not start sign-in. Enable Google in Supabase and add masa://auth/callback to redirect URLs.',
+          ? 'تعذر إكمال تسجيل الدخول. حاول مرة أخرى.'
+          : 'Could not complete sign-in. Please try again.',
     };
   }
 
@@ -484,8 +462,8 @@ export async function signInWithOAuth(
         error: toAuthError('Website redirect'),
         message:
           language === 'ar'
-            ? 'تم تحويلك إلى موقع ماسا. أضف masa://auth/callback في Supabase → Authentication → URL Configuration.'
-            : 'You were sent to the MASA website. Add masa://auth/callback in Supabase → Authentication → URL Configuration.',
+            ? 'تعذر إكمال تسجيل الدخول. حاول مرة أخرى.'
+            : 'Could not complete sign-in. Please try again.',
       };
     }
 

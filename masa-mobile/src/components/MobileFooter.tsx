@@ -64,10 +64,10 @@ export function MobileFooter(): React.JSX.Element {
 
   const shopLinks = [
     { label: t('footer.shopLinks.allJewelry'), action: () => goDiscover() },
-    { label: t('footer.shopLinks.rings'), action: () => goDiscover({ category: 'Ring' }) },
-    { label: t('footer.shopLinks.necklaces'), action: () => goDiscover({ category: 'Necklace' }) },
-    { label: t('footer.shopLinks.earrings'), action: () => goDiscover({ category: 'Earrings' }) },
-    { label: t('footer.shopLinks.bracelets'), action: () => goDiscover({ category: 'Bracelet' }) },
+    { label: t('footer.shopLinks.rings'), action: () => goDiscover({ category: 'ring' }) },
+    { label: t('footer.shopLinks.necklaces'), action: () => goDiscover({ category: 'necklace' }) },
+    { label: t('footer.shopLinks.earrings'), action: () => goDiscover({ category: 'earrings' }) },
+    { label: t('footer.shopLinks.bracelets'), action: () => goDiscover({ category: 'bracelet' }) },
   ];
 
   const supportLinks = [

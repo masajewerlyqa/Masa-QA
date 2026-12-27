@@ -23,7 +23,7 @@ Masa is a marketplace for jewelry and gold from verified jewelers in Qatar. Buye
 DEMO ACCOUNTS (both already email-verified, no code or link needed)
 Buyer: <BUYER_EMAIL> / <BUYER_PASSWORD>
 Approved seller: <SELLER_EMAIL> / <SELLER_PASSWORD>
-New email sign-ups must open a confirmation link we send by email. There is no SMS or one-time code. Continue with Apple and Continue with Google need no email step.
+New email sign-ups enter a 6-digit code we send by email. There is no SMS. Continue with Apple and Continue with Google need no email step.
 
 WHAT EACH ROLE SEES
 Guest: Home, Discover, product pages, store pages, gold prices, Zakat, Sell gold, AI Advisor. Cart, checkout, wishlist, orders and reviews ask the user to sign in.
@@ -74,7 +74,7 @@ Part B: registration (two methods)
 7. Profile tab. Guest card "Your MASA account". Tap "Create an account".
 8. Registration screen (title "Create account", subtitle "Join MASA"). Show both social buttons "Continue with Apple" and "Continue with Google" and the buyer path button "Continue as buyer".
 9. Sign in with Apple: tap "Continue with Apple", complete the system sheet with Face ID, return to the app signed in. Open Profile tab to show the signed-in state, then Profile > "Sign out".
-10. Email registration: Profile > "Create an account", type a fresh email and password (at least 8 characters, letters and numbers), tap "Create Account". Show the message "Check your inbox to verify your email, then sign in." Switch to Mail, tap the confirmation link, return to the app.
+10. Email registration: Profile > "Create an account", type a fresh email and password (at least 8 characters, letters and numbers), tap "Create Account". On "Verify your email", type the 6-digit code from the email and tap "Verify". The app signs in by itself.
 
 Part C: login
 
@@ -136,7 +136,7 @@ What each role sees:
 - Admin: not provided to Apple. Admin tools exist in the web admin and in an admin area of the app.
 
 Verification steps a reviewer could hit:
-- Email sign-up: Supabase sends a confirmation link (`signUpWithEmail` in `masa-mobile/src/services/authService.ts`, `needsEmailConfirmation`; `AuthScreen.tsx` then shows "Check your inbox to verify your email, then sign in."). There is no OTP code and no SMS step in the code. The phone hint text says SMS or WhatsApp checks "may" be added in the future.
+- Email sign-up: Supabase emails a 6-digit code (`signUpWithEmail` in `masa-mobile/src/services/authService.ts`), typed on the "Verify your email" screen in `AuthScreen.tsx` (`verifySignUpCode`). There is no SMS step in the code. The phone hint text says SMS or WhatsApp checks "may" be added in the future.
 - The demo accounts avoid this because they are created already confirmed (confirm them in Supabase before submitting). Sign in with Apple and Google create a confirmed session without an email step.
 - Password reset: "Forgot password?" on the sign-in screen sends an email.
 

@@ -22,7 +22,7 @@ const AUTH_ERROR_MAP: Array<{ match: RegExp; en: string; ar: string }> = [
   {
     match: /password.*at least|too short/i,
     en: 'Password must be at least 8 characters.',
-    ar: 'يجب أن تكون كلمة المرور 6 أحرف على الأقل.',
+    ar: 'يجب أن تكون كلمة المرور 8 أحرف على الأقل.',
   },
   {
     match: /pkce|code verifier/i,
