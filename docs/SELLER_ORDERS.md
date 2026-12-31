@@ -21,7 +21,7 @@ Sellers can view and manage only orders that contain at least one product from t
 Apply the migration so sellers can read and update these orders:
 
 ```bash
-npx supabase db push
+npx supabase db push --remote=<project-ref>
 # or apply supabase/migrations/009_seller_orders_rls.sql in the Supabase SQL Editor
 ```
 

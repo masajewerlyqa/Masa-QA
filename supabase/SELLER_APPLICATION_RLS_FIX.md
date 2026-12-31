@@ -41,7 +41,7 @@ In Supabase Dashboard: **SQL Editor** → paste the contents of that file → Ru
 Or from the project root:
 
 ```bash
-supabase db push
+supabase db push --remote=<project-ref>
 ```
 
 The migration does the following:

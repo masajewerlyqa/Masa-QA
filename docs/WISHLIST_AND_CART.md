@@ -37,7 +37,7 @@ Wishlist tables and RLS already existed in the schema (001).
 1. **Apply migrations**
    - Ensure `010_carts.sql` is applied (carts + cart_items + RLS):
      ```bash
-     npx supabase db push
+     npx supabase db push --remote=<project-ref>
      ```
    - Or run the migration in the Supabase SQL Editor.
 

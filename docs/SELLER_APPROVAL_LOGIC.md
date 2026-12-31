@@ -52,7 +52,7 @@
 
 ## Run the migration
 
-In Supabase SQL Editor (or `supabase db push`), run:
+In Supabase SQL Editor (or `supabase db push --remote=<project-ref>`), run:
 
 **supabase/migrations/008_stores_from_application_and_public_logos.sql**
 

@@ -23,7 +23,7 @@ Access is restricted to users with `profiles.role = 'admin'`. Others are redirec
 ## How to test admin dashboard analytics locally
 
 1. **Apply migrations**
-   - Run `npx supabase db push` (or apply `013_admin_dashboard_policies.sql` in the SQL editor) so admins can read all orders and products.
+   - Run `npx supabase db push --remote=<project-ref>` (or apply `013_admin_dashboard_policies.sql` in the SQL editor) so admins can read all orders and products.
 
 2. **Create an admin user**
    - Sign up or use an existing user, then in Supabase:
