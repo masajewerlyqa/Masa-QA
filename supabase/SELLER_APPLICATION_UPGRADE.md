@@ -36,7 +36,7 @@ Existing columns still used: `business_name` (brand/store name), `business_descr
 
 ## Run the migration
 
-In Supabase SQL Editor (or `supabase db push`), run:
+In Supabase SQL Editor (or `supabase db push --remote=<project-ref>`), run:
 
 **supabase/migrations/007_seller_application_full_schema.sql**
 

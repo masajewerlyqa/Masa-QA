@@ -67,11 +67,11 @@ Behavior is unchanged from a security perspective:
 
 ## How to apply
 
-Run the migration in Supabase (SQL Editor or `supabase db push`):
+Run the migration in Supabase (SQL Editor or `supabase db push --remote=<project-ref>`):
 
 ```bash
 # If using Supabase CLI
-supabase db push
+supabase db push --remote=<project-ref>
 ```
 
 Or run the contents of `supabase/migrations/014_orders_rls_fix_recursion.sql` in the Supabase Dashboard → SQL Editor.

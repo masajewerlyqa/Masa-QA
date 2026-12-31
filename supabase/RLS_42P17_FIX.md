@@ -62,7 +62,7 @@ Apply the migration in Supabase:
 Or with the Supabase CLI (from the project root):
 
 ```bash
-supabase db push
+supabase db push --remote=<project-ref>
 ```
 
 Or run the migration file manually in the SQL Editor.
